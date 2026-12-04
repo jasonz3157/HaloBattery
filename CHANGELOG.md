@@ -6,6 +6,12 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.18.3] - 2026-12-04
+
+### Changed
+
+- Use #E4A738 for the amber battery ring near the low-battery threshold.
+
 ## [1.18.2] - 2026-11-27
 
 ### Fixed
