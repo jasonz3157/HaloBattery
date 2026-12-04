@@ -10,7 +10,7 @@
 - **Ring thickness**: choose the current thin ring or the classic thicker ring on the Tray icons page. The same style applies to previews, charging animations and the no-device indicator.
 - **Display scaling**: tray artwork is rendered at the taskbar's physical icon size and refreshed when its DPI changes, keeping the thin ring and pictograms sharp.
 - **Colour**: follows the taskbar (white on a dark bar, black on a light one). With [MyDockFinder](https://store.steampowered.com/app/1787090/MyDockFinder/) running it follows its top menu bar instead. With a transparent taskbar (e.g. TranslucentTB) pick **Icon colour → White** or **Black**.
-- **Amber**: close to the alert threshold. **Red**: at or below it.
+- **Red**: at or below the alert threshold. Above it, the ring follows the taskbar colour.
 - **Green**: charging. A known battery level breathes in brightness; an unknown level uses a rotating green arc over a steady neutral ring. Turning animation off in Settings leaves the arc still.
 - **Grey device pictogram**: the device is asleep. The ring retains its last known level and colour. A device that is switched off leaves the tray and comes back when it is switched on.
 
