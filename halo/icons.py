@@ -25,7 +25,7 @@ SS = 4                      # supersampling for smooth edges
 S = SIZE * SS
 
 RED = (232, 17, 35)
-AMBER = (255, 185, 0)
+AMBER = (228, 167, 56)
 GREEN = (16, 196, 80)
 SLEEP_GRAY = (128, 128, 128)
 CLEAR = (0, 0, 0, 0)
