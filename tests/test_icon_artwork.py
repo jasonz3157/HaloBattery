@@ -71,7 +71,12 @@ class ArtworkTests(unittest.TestCase):
         self.assertEqual(icons.render(None,False,True).tobytes(),icons.render(None,False,False).tobytes())
         self.assertNotEqual(icons.render(None,True,True).tobytes(),icons.render(None,False,True).tobytes())
         self.assertEqual(icons.arc_color(20,False,20,(255,255,255)),icons.RED)
-        self.assertEqual(icons.arc_color(30,False,20,(255,255,255)),icons.AMBER)
+        for fg in ((0,0,0),(255,255,255)):
+            for low in (0,10,20,30):
+                threshold=max(low,10)
+                for level in (threshold+1,threshold+5,threshold+10,100,None):
+                    with self.subTest(fg=fg,low=low,level=level):
+                        self.assertEqual(icons.arc_color(level,False,low,fg),fg)
         self.assertEqual(icons.arc_color(60,True,20,(255,255,255)),icons.GREEN)
 
     def test_brand_color_and_offline_alpha_preserve_shape(self):

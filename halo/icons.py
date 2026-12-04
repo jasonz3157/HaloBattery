@@ -4,9 +4,9 @@ The ring fills clockwise from the top; underneath it there is a dim "track".
 The centre uses offline Lucide glyphs. Controller logos are chosen explicitly;
 existing controller kind aliases keep the generic gamepad until a brand is chosen.
 Colours follow the system battery icon: normal charge uses the taskbar colour
-(white on a dark taskbar, black on a light one), close to the threshold it is
-amber, at or below the threshold it is red. Known-level charging slowly
-"breathes" in green; unknown-level charging rotates a steady green arc.
+(white on a dark taskbar, black on a light one); at or below the threshold it is
+red. Known-level charging slowly "breathes" in green; unknown-level charging
+rotates a steady green arc.
 Asleep / no link: the device pictogram is grey and the ring shows the last known level.
 """
 from __future__ import annotations
@@ -25,7 +25,6 @@ SS = 4                      # supersampling for smooth edges
 S = SIZE * SS
 
 RED = (232, 17, 35)
-AMBER = (228, 167, 56)
 GREEN = (16, 196, 80)
 SLEEP_GRAY = (128, 128, 128)
 CLEAR = (0, 0, 0, 0)
@@ -73,8 +72,6 @@ def arc_color(level: Optional[int], charging: bool, low: int, fg: tuple) -> tupl
     thr = max(low, 10)
     if level is not None and level <= thr:
         return RED
-    if level is not None and level <= thr + 10:
-        return AMBER
     return fg
 
 
@@ -325,8 +322,8 @@ def render(level: Optional[int], charging: bool, online: bool, low: int = 20,
     """badge - device kind: headset / mouse / keyboard / bluetooth (or H / M / K / B).
     pulse - known-level arc brightness 0..1 (the charging "breathing" animation).
     animation_phase - clockwise turn 0..1 for unknown charging; its brightness is steady.
-    text - drawn in the centre instead of the pictogram (the battery percentage); red or
-    amber like the arc when the level is low, the taskbar colour otherwise.
+    text - drawn in the centre instead of the pictogram (the battery percentage); red
+    like the arc at or below the threshold, the taskbar colour otherwise.
     size is the physical output width/height; the legacy default stays 64.
     brand / brand_color affect controller glyphs only, never their semantic kind.
     ring_style selects the current 1px or classic 1.625px stroke at 16px;

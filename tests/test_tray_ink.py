@@ -89,16 +89,18 @@ class TrayInkTests(unittest.TestCase):
                                                      foreground_opacity=icons.NEUTRAL_OPACITY)
                         self.assertEqual(softened.tobytes(), original.tobytes())
 
-    def test_battery_signal_colors_keep_full_strength(self):
+    def test_battery_colors_keep_expected_opacity(self):
         for light in (False, True):
-            for level, charging, color in ((100, True, icons.GREEN),
-                                           (10, False, icons.RED), (25, False, icons.AMBER)):
+            foreground = (0, 0, 0) if light else (255, 255, 255)
+            for level, charging, color, expected_opacity in (
+                    (100, True, icons.GREEN, 255), (10, False, icons.RED, 255),
+                    (25, False, foreground, icons.NEUTRAL_OPACITY)):
                 with self.subTest(light=light, level=level, charging=charging):
                     image = icons.render(level, charging, True, light_taskbar=light, size=64)
                     pixels = (image.getpixel((x, y)) for y in range(image.height)
                               for x in range(image.width))
                     opacity = max(a for r, g, b, a in pixels if (r, g, b) == color)
-                    self.assertEqual(opacity, 255)
+                    self.assertEqual(opacity, expected_opacity)
 
 
 if __name__ == '__main__':
