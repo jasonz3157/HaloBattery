@@ -37,11 +37,11 @@ class DotnetToolchainPinTests(unittest.TestCase):
                 expected_jobs = {
                     "tests.yml": {"tests", "compatibility"},
                     "prerelease.yml": {"build"},
-                    "release.yml": {"build", "test_build"},
+                    "release.yml": {"build", "signing_build"},
                 }[name]
                 self.assertEqual(versions, [SDK] * len(expected_jobs))
                 # Pin every actual SDK-consuming job, including the isolated
-                # manual TEST build; another SDK in a different job must fail.
+                # shared token-free signing build; another SDK in a different job must fail.
                 body = workflow.split("\njobs:\n", 1)[1]
                 sections = re.split(r"(?m)^  ([A-Za-z_][A-Za-z0-9_-]*):\n", body)
                 sdk_jobs = {sections[index]: sections[index + 1]
@@ -60,7 +60,7 @@ class DotnetToolchainPinTests(unittest.TestCase):
         compatibility = workflow.split("  compatibility:\n", 1)[1].split("  lint:\n", 1)[0]
         for job in (required, compatibility):
             self.assertLess(job.index("- name: Set up .NET"), job.index("- name: Unit tests"))
-        self.assertIn("actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1", workflow)
+        self.assertIn("actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73", workflow)
 
     def test_runtime_targeting_pin_stays_scoped_and_shipping_qa_aot_policy_is_preserved(self):
         project = ET.parse(PROJECT / "HaloBattery.Settings.csproj").getroot()

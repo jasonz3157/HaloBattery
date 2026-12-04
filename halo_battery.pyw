@@ -45,7 +45,7 @@ APP_NAME = "HaloBattery"
 # caches the initial tooltip; do not reuse the unbranded prototype's label.
 TRAY_APP_TIP = "HaloBattery - wireless device batteries"
 APP_TITLE = "Halo Battery"
-VERSION = "1.17.0"
+VERSION = "1.18.3"
 PRETEND_VERSION = ""             # --pretend-version 1.0.0: test the updater with a built copy
 LEGACY_NAME = "BatteryTray"      # the app's previous name (settings and autostart are migrated)
 
@@ -56,6 +56,21 @@ else:
     # Frozen builds use PyInstaller's module path. Loose sources beside the EXE
     # must not override its bundled packages (for example an older halo/ folder).
     sys.path.insert(0, BASE_DIR)
+
+# Disposable icon work must not initialize profiles, UI, providers or app mutexes.
+if "--iconify-worker" in sys.argv[1:]:
+    if sys.argv[1:] != ["--iconify-worker"]:
+        raise SystemExit(2)
+    from halo.iconify_worker import main as _iconify_worker_main
+    raise SystemExit(_iconify_worker_main())
+
+# Explicit diagnostics dispatch before profiles, logging, UI or HID imports.
+from halo import device_diagnostics as _device_diagnostics
+_diagnostic_exit = _device_diagnostics.dispatch(sys.argv[1:])
+if _diagnostic_exit is not None:
+    raise SystemExit(_diagnostic_exit)
+
+from halo.provider_policy import available_provider_labels, provider_available
 
 APPDATA_DIR = os.environ.get("APPDATA", os.path.expanduser("~"))
 PORTABLE_MARKER = "portable.txt"   # next to the app: keep settings and the log in its folder
@@ -139,8 +154,9 @@ except ImportError:
 import pystray  # noqa: E402
 from pystray import Menu, MenuItem as Item  # noqa: E402
 
-from halo import app_icon, flyout, history, icons, tray_history, updates, whatsnew, winevents  # noqa: E402
+from halo import app_icon, build_info, flyout, history, icons, tray_history, updates, whatsnew, winevents  # noqa: E402
 from halo import i18n, tray_dpi  # noqa: E402
+
 from providers import hidlist  # noqa: E402
 from providers.base import is_coarse_reading  # noqa: E402
 from providers import (AmInfinityProvider, AstroProvider, AsusProvider,  # noqa: E402
@@ -148,21 +164,40 @@ from providers import (AmInfinityProvider, AstroProvider, AsusProvider,  # noqa:
                        DeviceStatus, DjiProvider, DarmosharkProvider,
                        EightBitDoProvider, PhoneLinkProvider,
                        GWolvesProvider, HyperXAlpha2Provider, HyperXCloud3Provider, HyperXCloud3SProvider,
-                       HyperXCloudCoreProvider, HyperXProvider, JblProvider,
-                       KeychronProvider, LamzuProvider, LofreeProvider, LogitechProvider,
-                       LogitechCenturionProvider, LogitechG435RtkProvider,
+                       HyperXCloudCoreProvider, HyperXProvider, IoAuroraProvider, JblProvider,
+                       JblQuantum350Provider, KeychronProvider, LamzuProvider, LofreeProvider,
+                       LogitechProvider, LogitechCenturionProvider, LogitechG325Provider,
+                       LogitechG435RtkProvider,
                        MchoseProvider, NintendoProvider, NzxtProvider, PlayStationProvider, PulsarProvider,
                        RazerProvider, SteelSeriesEliteProvider, SteelSeriesProvider,
                        VaxeeProvider, WLmouseProvider, XInputProvider, SteamProvider, EndgameWEProvider,
-                       AjazzProvider, AtkKeyboardProvider, AtkNearlinkProvider, AttackSharkX66Provider, AulaProvider, AulaF108Provider, DareuProvider,
+                       AjazzProvider, AtkKeyboardProvider, AtkNearlinkProvider, AttackSharkX66Provider, AttackSharkR11Provider, AulaProvider, AulaF108Provider, DareuProvider,
                        EweadnProvider, EweadnYdxProvider, FinalmouseProvider, HyperXAlphaWirelessProvider, HyperXCloudFlightProvider,
-                       InphicProvider, JabraProvider, LamzuAtlantisProvider, MchoseKbProvider, MchoseV9Provider, MonsGeekProvider, RapooProvider, ShieldProvider, SkullcandyProvider, SonyInzoneProvider, TurtleBeachProvider, Endgame4kProvider, PlantronicsProvider, HyperXNgenuityProvider, IRocksProvider, AlienwareProvider, GloriousProvider, Gs3075tProvider, LamzuSinowealthProvider, UrxProvider, KrakenV4Provider, BlackSharkV3XProvider, NinjutsoSoraV3Provider,
+                       InphicProvider, JabraProvider, LamzuAtlantisProvider, MchoseKbProvider, MchoseV9Provider, MonsGeekProvider, RoyuanProvider, RapooProvider, ShieldProvider, SkullcandyProvider, SonyInzoneProvider, TurtleBeachProvider, Endgame4kProvider, PlantronicsProvider, HyperXNgenuityProvider, IRocksProvider, AlienwareProvider, GloriousProvider, Gs3075tProvider, LamzuSinowealthProvider, UrxProvider, KrakenV4Provider, BlackSharkV3XProvider, NinjutsoSoraV3Provider, AkkoS9Provider,
                        RedSquareProvider,
                        MchoseK99Provider,
                        CherryProvider, CoolerMasterProvider, JblHidV3Provider, RoyalKludgeProvider, ZowieProvider, FractalProvider,
-                       AresonProvider, FantechProvider, MsiProvider, WraithProvider, ArbiterProvider, MachenikeProvider, MoondropProvider, NinjutsoSprimeProvider)
+                       AresonProvider, FantechProvider, MsiProvider, WraithProvider, ArbiterProvider, MachenikeProvider, MoondropProvider, NinjutsoSprimeProvider,
+                       AttackSharkR5Provider, SonyH9IIProvider)
 from providers.bluetooth import BluetoothWatcher  # noqa: E402
 from providers.jbl import PROBE_LISTEN_S as JBL_PROBE_LISTEN_S  # noqa: E402
+from providers.bluetooth import NativeBluetoothWatcher  # noqa: E402
+
+BUILD_CHANNEL = build_info.channel(VERSION)
+
+
+def release_notes() -> dict:
+    """Preview builds use their own bundled notes, not an unpublished stable tag."""
+    if BUILD_CHANNEL == build_info.PRE_RELEASE:
+        return {"version": VERSION, "notes": build_info.preview_notes(),
+                "url": f"https://github.com/{updates.REPO}/blob/pre-release/CHANGELOG.md#unreleased", "date": ""}
+    try:
+        rel = updates.fetch_release(VERSION, VERSION)
+        return {"version": rel.version, "notes": rel.notes, "url": rel.url, "date": rel.published}
+    except Exception as e:
+        log.info("what's new: release notes not available (%s)", e)
+        return {"version": VERSION, "notes": "", "url": updates.RELEASES_URL, "date": ""}
+
 
 # Development-only escape hatch for controlled comparisons; the Windows app
 # uses the bounded native transport by default, without a bundle marker.
@@ -223,6 +258,7 @@ PROVIDER_LABELS = {
     "endgame_we": "Endgame Gear XM2we",
     "8bitdo": "8BitDo controllers",
     "ajazz": "AJAZZ mice",
+    "akko_s9": "Akko Verge S9 Ultra headset",
     "alienware": "Alienware Pro Wireless keyboard",
     "am_infinity": "AM Infinity 8K (Angry Miao)",
     "arbiter": "Arbiter Studio mice",
@@ -261,6 +297,8 @@ PROVIDER_LABELS = {
     "hyperx_cloud_flight": "HyperX Cloud Flight Wireless",
     "hyperx_ngenuity": "HyperX Pulsefire mice",
     "inphic": "Inphic / Attack Shark mice",
+    "attackshark_r5": "Attack Shark R5 Ultra",
+    "io_aurora": "IO Aurora",
     "irocks": "iRocks M31R",
     "kraken_v4": "Razer Kraken V4",
     "jabra": "Jabra headsets (Link 380 / 390 dongle)",
@@ -276,14 +314,17 @@ PROVIDER_LABELS = {
     "urx": "URX Core75",
     "lofree": "Lofree keyboards, AULA V9 mice",
     "logitech": "Logitech",
+    "logitech_g325": "Logitech G325 LIGHTSPEED",
     "logitech_centurion": "Logitech G PRO X 2 LIGHTSPEED",
     "logitech_g435_rtk": "Logitech G435 LIGHTSPEED (046D:0ACB)",
     "mchose": "MCHOSE mice",
     "attackshark_x66": "ATTACKSHARK X66",
+    "attackshark_r11": "Attack Shark R11 Ultra",
     "mchose_kb": "MCHOSE keyboards",
     "mchose_v9": "MCHOSE V9 Pro",
     "monsgeek": "MonsGeek keyboards",
-    "msi": "MSI mice",
+    "royuan": "ROYUAN keyboards",
+    "msi": "MSI wireless devices",
     "nintendo": "Nintendo Switch controllers",
     "ninjutso_sora_v3": "Ninjutso Sora V3",
     "nzxt": "NZXT mice",
@@ -297,7 +338,8 @@ PROVIDER_LABELS = {
     "razer": "Razer mice and headsets",
     "shield": "NVIDIA SHIELD controllers",
     "skullcandy": "Skullcandy headsets",
-    "sony_inzone": "Sony INZONE H9",
+    "sony_inzone": "Sony INZONE H9 / H5",
+    "sony_h9ii": "Sony INZONE H9 II",
     "steam": "Steam Controller (2025)",
     "steelseries": "SteelSeries",
     "steelseries_elite": "SteelSeries Arctis Nova Elite",
@@ -318,16 +360,17 @@ def make_providers(jbl_listen_first: float = 0.0) -> list:
             JblProvider(listen_first=jbl_listen_first), JblHidV3Provider(), CherryProvider(), CoolerMasterProvider(), RoyalKludgeProvider(), ZowieProvider(), FractalProvider(), LogitechProvider(), SteelSeriesProvider(), XInputProvider(),
             PlayStationProvider(), EightBitDoProvider(), BarracudaProvider(), BarracudaXProvider(), NintendoProvider(),
             AsusProvider(), GWolvesProvider(), AulaProvider(), AulaF108Provider(), LofreeProvider(), AstroProvider(), CorsairProvider(),
-            LamzuProvider(), VaxeeProvider(), AmInfinityProvider(),
+            LamzuProvider(), IoAuroraProvider(), VaxeeProvider(), AmInfinityProvider(),
             SteelSeriesEliteProvider(), LogitechCenturionProvider(), LogitechG435RtkProvider(), HyperXCloud3SProvider(), NzxtProvider(),
             SteamProvider(), EndgameWEProvider(), PhoneLinkProvider(),
             MchoseV9Provider(), DareuProvider(), ShieldProvider(), LamzuAtlantisProvider(),
-            InphicProvider(), TurtleBeachProvider(), SkullcandyProvider(), RapooProvider(), AjazzProvider(),
+            InphicProvider(), AttackSharkR5Provider(), TurtleBeachProvider(), SkullcandyProvider(), RapooProvider(), AjazzProvider(),
             BlackSharkMtkProvider(),
             IRocksProvider(),
-            SonyInzoneProvider(), AtkNearlinkProvider(), FinalmouseProvider(), AtkKeyboardProvider(), AttackSharkX66Provider(),
-            HyperXAlphaWirelessProvider(), JabraProvider(), HyperXCloudFlightProvider(), MonsGeekProvider(),
-            EweadnProvider(), EweadnYdxProvider(), MchoseKbProvider(), Endgame4kProvider(), PlantronicsProvider(), HyperXNgenuityProvider(), AlienwareProvider(), DjiProvider(), DarmosharkProvider(), GloriousProvider(), Gs3075tProvider(), LamzuSinowealthProvider(), UrxProvider(), MchoseK99Provider(), RedSquareProvider(), KrakenV4Provider(), NinjutsoSoraV3Provider()]
+            SonyInzoneProvider(), SonyH9IIProvider(), AtkNearlinkProvider(), FinalmouseProvider(), AtkKeyboardProvider(), AttackSharkX66Provider(),
+            AttackSharkR11Provider(),
+            HyperXAlphaWirelessProvider(), JabraProvider(), HyperXCloudFlightProvider(), MonsGeekProvider(), RoyuanProvider(),
+            EweadnProvider(), EweadnYdxProvider(), MchoseKbProvider(), Endgame4kProvider(), PlantronicsProvider(), HyperXNgenuityProvider(), AlienwareProvider(), DjiProvider(), DarmosharkProvider(), GloriousProvider(), Gs3075tProvider(), LamzuSinowealthProvider(), UrxProvider(), MchoseK99Provider(), RedSquareProvider(), KrakenV4Provider(), NinjutsoSoraV3Provider(), AkkoS9Provider(), LogitechG325Provider(), JblQuantum350Provider()]
 
 
 # ---------------------------------------------------------------- config
@@ -668,12 +711,30 @@ def sync_installed_version(app_dir: str = BASE_DIR, version: str = VERSION) -> b
         return False                         # not installed by setup
 
 
+# Keep the app's named-object handle alive, just like probes and diagnostics.
+_app_instance_guard = None
+
+
 def single_instance() -> bool:
+    global _app_instance_guard
     if sys.platform != "win32":
         return True
-    import ctypes
-    ctypes.windll.kernel32.CreateMutexW(None, False, "Global\\HaloBattery_single_instance")
-    return ctypes.windll.kernel32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
+    if _app_instance_guard is not None:
+        return True
+    from halo.diagnostic_guard import InstanceGuard
+    try:
+        guard = InstanceGuard()
+        if not guard.acquire():
+            if not guard.close():
+                log.error("startup: instance guard cleanup incomplete")
+            return False
+    except (OSError, AttributeError):
+        # No exception text: native errors may contain local paths. A missing
+        # console must not turn an unavailable lease into permission to start.
+        log.error("startup: exclusive device access unavailable")
+        return False
+    _app_instance_guard = guard
+    return True
 
 
 # SHQueryUserNotificationState: what Windows itself uses to hold back notifications.
@@ -1271,7 +1332,8 @@ def device_state(st: DeviceStatus, left: str = "", *, language: str = "en") -> s
         state = i18n.translate("state.level", language=language, level=st.level)
         if st.charging:
             state = i18n.translate("state.charging", language=language, state=state)
-        elif not st.charging_known:
+        # A Phone Link cache without an explicit charging flag shows only the level.
+        elif not st.charging_known and st.source != "phone_link":
             state = i18n.translate("state.charging_unknown", language=language, state=state)
         if not st.online:
             state = i18n.translate("state.asleep", language=language, state=state)
@@ -1543,6 +1605,12 @@ def show_settings_error(text: str) -> None:
         log.exception("settings: could not show the launch error")
 
 
+def low_choices(tr):
+    """Alert thresholds shared by Preferences and both device menu renderers."""
+    return [(0, tr("choice.off"))] + [(p, tr("state.level", level=p))
+                                     for p in (5, 10, 15, 20, 25, 30)]
+
+
 class App:
     def __init__(self):
         self.config_existed = os.path.exists(CONFIG_PATH)   # before language initialization
@@ -1558,7 +1626,7 @@ class App:
         self.history.load()
         self.held: Dict[tuple, tuple] = {}      # (device key, kind) -> English text/title + parameters
         self.was_quiet = False
-        self.bt = BluetoothProvider()
+        self.bt = BluetoothProvider(native=True)
         self.icons: Dict[str, DeviceIcon] = {}
         self.started = time.monotonic()
         self.placeholder: Optional[pystray.Icon] = None
@@ -1580,6 +1648,13 @@ class App:
         self.bt_fresh = threading.Event()     # fresh result for diagnostics
         self.bt_watch: Optional[BluetoothWatcher] = None
         self.bt_watch_failed = False
+        self.bt_native_failed = False       # the in-process watcher gave up: use PowerShell's
+        # Ownership of a snapshot: bumped whenever a watcher is abandoned, so a
+        # Windows call that returns minutes later cannot publish into the cache.
+        self._bt_generation = 0
+        # Retired watchers whose thread still runs: a native call can stay blocked in
+        # Windows, and no second in-process watcher is started next to one.
+        self._bt_orphans: List[BluetoothWatcher] = []
         self.update: Optional[updates.Release] = None   # a newer release, when there is one
         self.update_wake = threading.Event()  # "check for updates now"
         self.update_manual = False            # the check was asked for from the menu
@@ -1732,8 +1807,41 @@ class App:
                 self._settings_fallback = False
                 self.refresh_menus()
 
+    def _device_menu_access(self, owner: Optional[DeviceIcon]):
+        """Resolve this icon's current identity, and guard actions against retirement."""
+        def current_status():
+            st = owner.status if owner is not None else None
+            return st if st is not None and self.icons.get(st.key) is owner else None
+
+        def with_device(action):
+            with self.lock:
+                st = current_status()
+                if st is not None:
+                    action(st)
+
+        return current_status, with_device
+
+    def _device_low_menu(self, tr, current_status, apply_low) -> Menu:
+        """One radio menu; callers supply their guarded device action."""
+        def pick(value):
+            return lambda icon, item: apply_low(value)
+
+        def checked(value):
+            def is_checked(item):
+                st = current_status()
+                return st is not None and self.device_low(st.key) == value
+            return is_checked
+
+        def default_text(item):
+            low = self.cfg["low"]
+            return tr("menu.default_low", level=low) if low else tr("menu.default_off")
+
+        return Menu(Item(default_text, pick(None), checked=checked(None), radio=True),
+                    *[Item(text, pick(value), checked=checked(value), radio=True)
+                      for value, text in low_choices(tr)])
+
     def build_tray_menu(self, owner: Optional[DeviceIcon]) -> Menu:
-        """Quick actions only; all configuration lives in the Settings window."""
+        """Quick app actions and essential actions for this icon's current device."""
         def clean(text):
             text = text.strip()
             while text.endswith(("…", "...")):
@@ -1743,16 +1851,64 @@ class App:
         def label(key, **values):
             return clean(self.tr(key, **values))
 
+        current_status, with_device = self._device_menu_access(owner)
+
         def title():
-            return self.display_name(owner.status) if owner and owner.status else self.tr("settings.header_app")
+            st = current_status()
+            return self.display_name(st) if st is not None else self.tr("settings.header_app")
 
         def detail():
-            return device_state(owner.status, self.time_left_text(owner.status), language=self.cfg["language"]) if owner and owner.status else ""
+            st = current_status()
+            return device_state(st, self.time_left_text(st), language=self.cfg["language"]) if st is not None else ""
+
+        def begin_rename():
+            with self.lock:
+                st = current_status()
+                if st is None:
+                    return None
+                key, current = st.key, self.display_name(st)
+
+            def commit(value):
+                if not isinstance(value, str) or any(
+                        ord(c) < 32 or 127 <= ord(c) <= 159 or c in "\u2028\u2029" for c in value):
+                    return False
+                new = value.strip()[:60]
+                if not new:
+                    return False
+                with self.lock:
+                    status = current_status()
+                    if status is None or status.key != key:
+                        return False
+                    if new == self.display_name(status):
+                        return True
+                    names = self._settings_map("names")
+                    if new == status.name:
+                        names.pop(key, None)
+                    else:
+                        names[key] = new
+                    hidden = self._settings_map("hidden")
+                    if key in hidden:
+                        hidden[key] = new
+                    save_config(self.cfg)
+                    owner.update(status)
+                    self.refresh_menus()
+                log.info("renamed [%s] to %r", key, new)
+                return True
+
+            return current, commit
+
+        device_menu = Menu(
+            Item(label("menu.hide"), lambda i, it: with_device(lambda st: self.hide(owner))),
+            Item(label("menu.low_battery"), self._device_low_menu(label, current_status,
+                 lambda value: with_device(lambda st: self.set_device_low(owner, value)))),
+            Item(label("settings.open_device"),
+                 lambda i, it: with_device(lambda st: self.open_settings(st.key, page="devices"))))
 
         return Menu(
-            flyout.HeaderItem(title, detail),
-            Item(label("settings.open_app"), lambda i, it: self.open_settings(owner.key, page="devices")
-                 if owner is not None else self.open_settings(), default=True),
+            flyout.HeaderItem(title, detail, begin_rename=begin_rename if owner is not None else None,
+                              rename_hint=label("menu.rename_hint")),
+            Item(label("menu.this_device"), device_menu, visible=lambda it: current_status() is not None),
+            Item(label("settings.open_app"), lambda i, it: self.open_settings(page="general"), default=True),
             Item(label("menu.refresh"), lambda i, it: self.request_refresh()),
             Item(lambda it: clean(update_item_text(self.update.version, getattr(self, "install_ok", False),
                                             getattr(self, "update_progress", None), language=self.cfg["language"]))
@@ -1858,7 +2014,7 @@ class App:
         intervals = [(seconds, tr("interval." + str(i)))
                      for i, seconds in enumerate((15, 30, 60, 120, 300))]
         themes = [(m, tr("choice." + m)) for m in ("auto", "white", "black")]
-        lows = [(0, tr("choice.off"))] + [(p, tr("state.level", level=p)) for p in (5, 10, 15, 20, 25, 30)]
+        lows = low_choices(tr)
 
         def pick_language(language):
             return lambda icon, item: self.set_language(language)
@@ -1901,16 +2057,7 @@ class App:
             # pystray accepts only actions with 0-2 parameters, so no "k=key" default here
             return lambda icon, item: self.unhide(key)
 
-        def device_low_picked(value):
-            return lambda _item: bool(owner and owner.status) and (
-                self.device_low(owner.status.key) == value)
-
-        def pick_device_low(value):
-            return lambda icon, item: self.set_device_low(owner, value)
-
-        def default_low_text(_item):
-            low = self.cfg["low"]
-            return tr("menu.default_low", level=low) if low else tr("menu.default_off")
+        current_status, with_device = self._device_menu_access(owner)
 
         def provider_on(name):
             return lambda _item: name not in self.disabled_providers()
@@ -1920,7 +2067,7 @@ class App:
 
         def provider_items():
             labels = [(name, tr("provider." + name) if "provider." + name in i18n.LANGUAGES["en"].catalog
-                       else label) for name, label in PROVIDER_LABELS.items()]
+                       else label) for name, label in available_provider_labels(PROVIDER_LABELS).items()]
             for name, label in sorted(labels, key=lambda kv: kv[1].lower()):
                 yield Item(label, flip_provider(name), checked=provider_on(name))
 
@@ -1946,10 +2093,8 @@ class App:
                      visible=lambda it: bool(owner and owner.status and
                                              self.controller_style(owner.status)[0] != "default"))),
                  visible=controller_visible),
-            Item(tr("menu.device_low"), Menu(
-                Item(default_low_text, pick_device_low(None), checked=device_low_picked(None), radio=True),
-                *[Item(t, pick_device_low(p), checked=device_low_picked(p), radio=True)
-                  for p, t in lows])),
+            Item(tr("menu.device_low"), self._device_low_menu(tr, current_status,
+                 lambda value: with_device(lambda st: self.set_device_low(owner, value)))),
             Item(tr("menu.hide"), lambda i, it: self.hide(owner)),
         ] if owner is not None else []
 
@@ -2227,6 +2372,8 @@ class App:
     def toggle_provider(self, name: str) -> None:
         """Turn one device type on or off. Off, its devices are not opened at all, and
         their icons go away at once rather than after the next two polls."""
+        if not provider_available(name, PROVIDER_LABELS):
+            raise ValueError("provider is not available for normal polling")
         with self.lock:
             off = self.disabled_providers()
             if name in off:
@@ -2596,16 +2743,35 @@ class App:
         except Exception:
             log.exception("status file")
 
-    def _bt_update(self, res: List[DeviceStatus]):
-        """A snapshot from the Bluetooth watcher: show it right away."""
+    def _bt_update(self, res: List[DeviceStatus], generation: Optional[int] = None):
+        """A snapshot from the Bluetooth watcher: show it right away.
+
+        `generation` ties the snapshot to the watcher that produced it. A watcher
+        the loop abandoned - failed, stalled, or Bluetooth switched off - may still
+        return from a blocked Windows call, and must not touch the cache."""
         with self.lock:
             if self.stopping():
+                return
+            if generation is not None and generation != self._bt_generation:
                 return
             if self.cfg["bluetooth"]:
                 self.bt_cache = refuse_bad_levels(res)
                 self._bt_revision = getattr(self, "_bt_revision", 0) + 1
             self.bt_fresh.set()
             self.wake.bluetooth()
+
+    def _bt_retire(self, watcher) -> None:
+        """Take a watcher out of service before anything replaces it - it failed, stalled or
+        Bluetooth was switched off. A late result (a Windows call can return minutes later)
+        can no longer change the provider's cache (`release`) or reach the tray (the
+        generation), and a thread still blocked in a call is remembered, so no second
+        in-process watcher starts next to it (#513 review)."""
+        self.bt.release(watcher)
+        with self.lock:
+            self._bt_generation += 1
+        watcher.stop()
+        if watcher.alive:
+            self._bt_orphans.append(watcher)
 
     def _bt_clear(self):
         """Bluetooth switched off: drop its readings. The revision bump makes the next
@@ -2617,9 +2783,10 @@ class App:
                 self.wake.bluetooth()
 
     def bt_loop(self):
-        """Separate thread: PowerShell can take a few seconds and must not delay
-        the mouse and headset icons. On Windows a long-lived watcher reports
-        connects and disconnects within a few seconds; if it cannot run, one-shot
+        """Separate thread: a Bluetooth read can take a few seconds and must not delay
+        the mouse and headset icons. On Windows a watcher reports connects and
+        disconnects within a few seconds: the in-process one first (no PowerShell
+        process), the PowerShell one if that fails; if neither can run, one-shot
         polls once a minute are the fallback."""
         while not self.stop_evt.is_set():
             if self.cfg["bluetooth"] and sys.platform == "win32" and not self.bt_watch_failed:
@@ -2627,18 +2794,49 @@ class App:
                     with self.lock:
                         if self.stopping():
                             return
-                        self.bt_watch = BluetoothWatcher(self.bt, self._bt_update).start()
+                        self._bt_orphans = [w for w in self._bt_orphans if w.alive]
+                        native = not self.bt_native_failed
+                        # Never two in-process watchers: a retired one still blocked in a
+                        # Windows call is waited for, and given up on once it has stalled.
+                        blocked = [w for w in self._bt_orphans
+                                   if native and isinstance(w, NativeBluetoothWatcher)]
+                        if any(w.failed for w in blocked):
+                            log.warning("bluetooth: a retired in-process read never came back, "
+                                        "starting the PowerShell watcher")
+                            self.bt_native_failed = True
+                            self.bt.native = False
+                            native, blocked = False, []
+                        if not blocked:
+                            watcher = NativeBluetoothWatcher if native else BluetoothWatcher
+                            self._bt_generation += 1
+                            generation = self._bt_generation
+                            self.bt_watch = watcher(
+                                self.bt,
+                                lambda res, g=generation: self._bt_update(res, g)).start()
+                    if self.bt_watch is None:          # waiting for the retired call
+                        self.bt_wake.wait(2)
+                        self.bt_wake.clear()
+                        continue
                 if self.bt_watch.failed:
-                    self.bt_watch_failed = True
+                    abandoned = self.bt_watch
+                    if isinstance(abandoned, NativeBluetoothWatcher):
+                        log.warning("bluetooth: in-process watcher failed, starting the PowerShell watcher")
+                        self.bt_native_failed = True
+                        self.bt.native = False      # no in-process reads from now on
+                    else:
+                        self.bt_watch_failed = True
+                    self._bt_retire(abandoned)
                     self.bt_watch = None
                     continue
                 self.bt_wake.wait(2)
                 self.bt_wake.clear()
                 continue
             if self.bt_watch is not None:            # Bluetooth turned off in the menu
-                self.bt_watch.stop()
+                self._bt_retire(self.bt_watch)
                 self.bt_watch = None
             if self.cfg["bluetooth"]:
+                if self.bt_native_failed and getattr(self.bt, "native", False):
+                    self.bt.native = False          # the fallback loop must not retry it
                 t0 = time.time()
                 try:
                     res = self.bt.poll()
@@ -3143,7 +3341,8 @@ class App:
         if updates.invalidate_cache_for_repo(self.cfg):
             save_config(self.cfg)                # an offer cached from another repository is dropped
         seen = self.cfg.get("update_latest", "")
-        if self.cfg.get("update_check", True) and updates.is_newer(seen, VERSION):
+        if self.cfg.get("update_check", True) and updates.is_update_available(
+                seen, VERSION, current_prerelease=BUILD_CHANNEL == build_info.PRE_RELEASE):
             self.update = updates.Release(seen, self.cfg.get("update_url") or updates.RELEASES_URL)
         self.after_update()
         if self.stop_evt.wait(30):               # let the icons come up first
@@ -3198,7 +3397,8 @@ class App:
             return
         self.cfg.update(update_last=time.time(), update_latest=rel.version, update_url=rel.url,
                         update_repo=updates.REPO)
-        if updates.is_newer(rel.version, VERSION):
+        if updates.is_update_available(rel.version, VERSION,
+                                       current_prerelease=BUILD_CHANNEL == build_info.PRE_RELEASE):
             log.info("update available: v%s (running v%s)", rel.version, VERSION)
             self.update = rel
             self.refresh_menus()
@@ -3232,7 +3432,8 @@ class App:
             with self.update_lock:
                 if rel is None or not rel.zip_url:   # only the version is known (the last check)
                     rel = updates.fetch_latest(VERSION)
-                    if not updates.is_newer(rel.version, VERSION):
+                    if not updates.is_update_available(
+                            rel.version, VERSION, current_prerelease=BUILD_CHANNEL == build_info.PRE_RELEASE):
                         raise ValueError(f"v{VERSION} is already the latest version")
                     self.update = rel
                 self.notify_update("notification.update_downloading", version=rel.version)
@@ -3276,6 +3477,7 @@ class App:
             return
         with self.lock:
             prev = self.cfg.get("last_version")
+            prev_channel = self.cfg.get("last_channel", build_info.STABLE)
             had_attempt = "update_from" in self.cfg or "update_target" in self.cfg
             from_version = self.cfg.pop("update_from", None)
             target = self.cfg.pop("update_target", None)
@@ -3283,13 +3485,17 @@ class App:
             notes = self.cfg.get("whats_new_notes")
             if target is None and from_version is not None and isinstance(notes, dict):
                 target = notes.get("version")
-            failed = isinstance(target, str) and len(target) <= 64 and updates.is_newer(target, VERSION)
+            # All updater targets come from the stable release API. A preview
+            # still running at the same version has not completed that update.
+            failed = isinstance(target, str) and len(target) <= 64 and updates.is_update_available(
+                target, VERSION, current_prerelease=BUILD_CHANNEL == build_info.PRE_RELEASE)
             if failed:
                 self.cfg.pop("whats_new_notes", None)
                 self._pending_update_failure = dict(target=target, version=VERSION)
                 log.warning("update: v%s was requested, but v%s is still running", target, VERSION)
-            if prev != VERSION or had_attempt:
+            if prev != VERSION or prev_channel != BUILD_CHANNEL or had_attempt:
                 self.cfg["last_version"] = VERSION
+                self.cfg["last_channel"] = BUILD_CHANNEL
                 save_config(self.cfg)
         if failed:
             self.deliver_update_failure()
@@ -3298,7 +3504,9 @@ class App:
             # settings from a version before 1.15.0, which did not note its version
             upgraded = bool(getattr(self, "config_existed", False))
         else:
-            upgraded = updates.is_newer(VERSION, prev)
+            upgraded = updates.is_update_available(
+                VERSION, prev, current_prerelease=(prev_channel == build_info.PRE_RELEASE
+                                                   and BUILD_CHANNEL == build_info.STABLE))
         if upgraded and self.cfg.get("whats_new", True):
             self.show_whats_new(from_version or prev or "")
 
@@ -3319,14 +3527,9 @@ class App:
             notes = self.cfg.pop("whats_new_notes", None)
             language = self.cfg.get("language", "en")
             save_config(self.cfg)
-        if not isinstance(notes, dict) or notes.get("version") != VERSION or not notes.get("notes"):
-            try:
-                rel = updates.fetch_release(VERSION, VERSION)
-                notes = {"version": rel.version, "notes": rel.notes, "url": rel.url,
-                         "date": rel.published}
-            except Exception as e:
-                log.info("what's new: release notes not available (%s)", e)
-                notes = {"version": VERSION, "notes": "", "url": updates.RELEASES_URL, "date": ""}
+        if (BUILD_CHANNEL == build_info.PRE_RELEASE or not isinstance(notes, dict)
+                or notes.get("version") != VERSION or not notes.get("notes")):
+            notes = release_notes()
         host = self.ui_host
         whatsnew.show(host, VERSION, notes.get("notes", ""), notes.get("url") or updates.RELEASES_URL,
                       from_version=from_version, date=notes.get("date", ""), open_url=self.open_url,
@@ -3479,7 +3682,9 @@ class App:
             threading.Thread(target=self.anim_loop, daemon=True).start()
             threading.Thread(target=self.bt_loop, daemon=True).start()
             threading.Thread(target=self.update_loop, daemon=True).start()
-            self.ui_host.start()                    # tkinter is ready by the first activation
+            # The flyout's tkinter thread starts on the first menu or window (show()/call()
+            # start it, ~70 ms): starting it here kept about 4 MB of Tcl/Tk in memory for
+            # sessions that never open the menu.
             self.report_hid_backend_failure()
             self.report_custom_icon_failure()
             stop_file = verification_stop_file()
@@ -3564,7 +3769,7 @@ def probe():
     app = App.__new__(App)
     app.cfg = load_config()
     app.providers = make_providers(jbl_listen_first=JBL_PROBE_LISTEN_S)
-    app.bt = BluetoothProvider()
+    app.bt = BluetoothProvider(native=True)
     res = []
     sections = []
     for p in app.providers + [app.bt]:
@@ -3590,13 +3795,8 @@ def show_whats_new_only() -> None:
     app.cfg = load_config()
     app.flyout = None
     host = flyout.FlyoutHost()
-    try:
-        rel = updates.fetch_release(VERSION, VERSION)
-        notes, url, date = rel.notes, rel.url, rel.published
-    except Exception as e:
-        log.info("what's new: release notes not available (%s)", e)
-        notes, url, date = "", updates.RELEASES_URL, ""
-    closed = whatsnew.show(host, VERSION, notes, url, from_version="", date=date,
+    notes = release_notes()
+    closed = whatsnew.show(host, VERSION, notes["notes"], notes["url"], from_version="", date=notes["date"],
                            open_url=app.open_url, language=app.cfg.get("language", "en"))
     closed.wait()
     host.stop()
@@ -3608,6 +3808,27 @@ def main():
     # stretches it on a scaled screen, which made the menu text small and blurry
     flyout.enable_dpi_awareness()
     if "--probe" in sys.argv:
+        # Do not let a generic probe interleave with the app or a targeted
+        # diagnostic. Keep its kernel lease until process exit, including when
+        # a synchronous native call does not return.
+        from halo.diagnostic_guard import InstanceGuard
+        global _probe_instance_guard
+        error = None
+        try:
+            _probe_instance_guard = InstanceGuard()
+            if not _probe_instance_guard.acquire():
+                _probe_instance_guard.close()
+                error = "probe: HaloBattery or another diagnostic is running"
+        except OSError:
+            error = "probe: exclusive device access unavailable"
+        if error is not None:
+            log.error("%s", error)
+            if sys.stderr is not None:
+                try:
+                    print(error, file=sys.stderr)
+                except (OSError, ValueError):
+                    pass  # A missing/unusable console must not permit polling.
+            raise SystemExit(1)
         probe()
         return
     try:

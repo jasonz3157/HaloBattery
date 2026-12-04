@@ -12,7 +12,7 @@
 - **Colour**: follows the taskbar (white on a dark bar, black on a light one). With [MyDockFinder](https://store.steampowered.com/app/1787090/MyDockFinder/) running it follows its top menu bar instead. With a transparent taskbar (e.g. TranslucentTB) pick **Icon colour → White** or **Black**.
 - **Amber**: close to the alert threshold. **Red**: at or below it.
 - **Green**: charging. A known battery level breathes in brightness; an unknown level uses a rotating green arc over a steady neutral ring. Turning animation off in Settings leaves the arc still.
-- **Translucent**: the mouse is asleep and keeps its last level for 5 minutes. A device that is switched off leaves the tray and comes back when it is switched on.
+- **Grey device pictogram**: the device is asleep. The ring retains its last known level and colour. A device that is switched off leaves the tray and comes back when it is switched on.
 
 The low battery notification fires once, and again only after the device has been charged.
 
@@ -43,11 +43,24 @@ values from a still-connected device wait for confirmation without firing an ale
 
 ## Tray menu
 
-Right-click a device icon for **Settings**, **Refresh now**, **Diagnostics**
-and **Exit**, plus an update action when a release is available.
+Right-click a device icon for **This device**, **Settings**, **Refresh now**,
+**Diagnostics** and **Exit**, plus an update action when a release is available.
+**This device** contains Hide, the per-device low-battery alert threshold, and a
+shortcut to that device's Settings page. **Settings** opens the General page.
+In the fluent menu, hover the bold device name for a system rename hint above it
+and double-click it to edit the name directly in a rounded field. Enter saves;
+Escape or dismissing the menu cancels.
+Names can contain up to 60 characters. Status details use a smaller font below
+the name. Device-action and alert-threshold submenus fit their contents within
+the available display area; the main menu retains its compact width.
+Submenus close after a short delay when the pointer leaves both their contents
+and the opening row, allowing movement between the two. Returning to an ancestor's
+opening row keeps its direct submenu and closes any deeper levels after that delay.
+Hover highlights have
+smooth edges at fractional display scales; the rename hint fades in above the name.
 Double-click an icon to open settings for that exact device, even when several
-devices have the same name. Device customization and app preferences are in the
-settings window.
+devices have the same name. Other customization and app preferences remain in
+the settings window.
 
 The menu follows the Windows light or dark app theme and display scale. If it
 does not work on your PC, set `"fluent_menu": false` in
@@ -111,8 +124,8 @@ panel state are restored before the window is shown. Closing Settings releases i
 the saved page and scroll position while the app splash covers loading.
 Window preferences are stored natively in `settings-window.json` inside the
 active installed or portable profile. Settings remain available when no devices are
-connected. The interface supports nine languages: English, Spanish,
-French, Japanese, Kazakh, Ukrainian, Russian, Simplified Chinese and Traditional Chinese.
+connected. The interface supports eleven languages: English, Spanish, French, Polish,
+Portuguese, Japanese, Kazakh, Ukrainian, Russian, Simplified Chinese and Traditional Chinese.
 
 Scrolling beyond the top or bottom of a settings page fills a small neutral
 ring. Continuing past its resistance threshold opens the adjacent page; a pause
@@ -154,7 +167,9 @@ back, while the ring fades, slides and scales through native Composition animati
   for Rainmeter, Stream Deck and scripts. It includes device `name`, `level`,
   `charging`, `online`, `kind`, `seconds_left` and tooltip `text`, plus `running`
   and `updated_unix`. Turning the option off deletes the file.
-- **About**: version, diagnostics, the data folder, project page and issue reporting.
+- **About**: version, diagnostics, the data folder, the website, the Discord
+  community, the GitHub page, issue reporting, and authors and licenses for the
+  interface fonts, Lucide glyphs and downloaded icons.
 
 ## Updates
 
@@ -224,11 +239,21 @@ reading. This is an admission policy, not a measurement or heartbeat guarantee.
 Missing/unsupported cache or ambiguous identity clears admission. HaloBattery
 will not launch Phone Link or change device settings.
 
-The initial card parser recognizes the observed English status format even
-when HaloBattery uses another UI language. Other card formats are refused.
-Unknown charger state is shown as unknown and cannot trigger battery alerts or
-use-time estimates. See [source and verification limits](protocols.md#phone-link-selected-cache).
+The card parser recognizes the observed English and Simplified Chinese status
+formats independently of HaloBattery's UI language. The Chinese profile accepts
+the connected header, remaining-percentage labels and explicit charging suffix
+observed in the Windows cache. Other card formats are refused.
+If charging is unconfirmed, the current reading shows only the percentage.
+Unconfirmed charging states cannot trigger battery alerts or use-time estimates. See [source and verification limits](protocols.md#phone-link-selected-cache).
 
 Ongoing updates depend on Phone Link's background synchronization. HaloBattery
 does not keep it alive or refresh it by opening its window. If Phone Link omits
 charging status, HaloBattery cannot reconstruct it from the battery percentage.
+
+### Guarded device diagnostics
+
+Explicit [local diagnostic commands](device-diagnostics.md) are separate from
+normal polling and require acknowledgement before opening hardware. Reports
+contain sanitized status and phase information, not raw HID paths or serials.
+Families with no enabled normal target are hidden from provider switches;
+saved preferences are retained and mixed families remain available.

@@ -7,6 +7,7 @@ Thank you for helping. This page tells you how to:
 3. [Open a pull request](#3-pull-requests)
 4. [Understand the branches and releases](#4-branches-and-releases)
 5. [See who the maintainers are](#5-maintainers)
+6. [Support development with a donation](#6-donations)
 
 ## 1. Report a device
 
@@ -14,11 +15,11 @@ Before you report, do these steps:
 
 1. Close the maker's software (Synapse, G HUB, the web driver and similar). It can hold the receiver.
 2. Wake the device: move the mouse, press a key, or turn the headset on.
-3. Right-click a Halo Battery icon and select **Diagnostics…**. The "No devices found" icon has this item too. If you run the app from source, `scripts\probe.bat` shows the same information in a console window; copy all of it into the issue.
+3. Right-click a Halo Battery icon and select **Diagnostics**. The "No devices found" icon has this item too. If you run the app from source, `scripts\probe.bat` shows the same information in a console window; copy all of it into the issue.
 
    <picture>
      <source media="(prefers-color-scheme: dark)" srcset="../docs/contributing/diagnostics-menu-dark.png">
-     <img src="../docs/contributing/diagnostics-menu-light.png" alt="The tray menu of a device, with the Diagnostics item marked" width="381">
+     <img src="../docs/contributing/diagnostics-menu-light.png" alt="The tray menu of a device, with the Diagnostics item marked" width="216">
    </picture>
 
 4. The report opens in your text editor (usually Notepad). It is a text file, `diagnostics.txt`, in `%APPDATA%\HaloBattery`. It starts like this:
@@ -112,7 +113,14 @@ Look at the open issues and pull requests first, so that two people do not do th
 
 - `main`: stable, released code only. Tags `vX.Y.Z` are cut from `main`; `.github/workflows/release.yml` builds and publishes on a tag. The app's updater uses `/releases/latest`, so only `main` releases reach users.
 - `pre-release`: integration branch. **All contributions open pull requests against `pre-release`.** They need passing CI (no approval required); any maintainer with write access merges them. Squash merge.
-- Release: a maintainer opens a "Release X.Y.Z" pull request from `pre-release` into `main`. It bumps `VERSION` in `halo_battery.pyw` and moves the CHANGELOG `[Unreleased]` section to `[X.Y.Z] - date`. It needs passing CI and approval from a code owner (see `.github/CODEOWNERS`). Merge with a merge commit (not squash), then tag on `main`.
+- Release preparation: a dedicated "Release X.Y.Z" pull request into `pre-release`
+  can set the next numeric `VERSION` before testing candidates. Keep the changelog
+  under `[Unreleased]`; the pre-release build carries its own channel metadata.
+- Stable release: a maintainer opens a "Release X.Y.Z" pull request from
+  `pre-release` into `main`. Set `VERSION` if not already prepared, and move the
+  CHANGELOG `[Unreleased]` section to `[X.Y.Z] - date`. It needs passing CI and
+  approval from a code owner (see `.github/CODEOWNERS`). Merge with a merge commit
+  (not squash), then tag on `main`.
 - Stable publication requires repository release immutability and the owner-set
   `STABLE_RELEASE_IMMUTABILITY_ENABLED=true` variable. The workflow uploads to a
   new draft, verifies asset digests and provenance attestations, then publishes.
@@ -120,10 +128,23 @@ Look at the open issues and pull requests first, so that two people do not do th
   See [Building](../docs/building.md#stable-release-publication).
 - Hotfix: branch `hotfix/<name>` from `main`, pull request into `main` (code-owner approval).
 - After **every** release or hotfix, merge `main` back into `pre-release` (fast-forward when possible), so the two never drift apart.
-- **Test builds**: every merge into `pre-release` publishes the [Pre-release build](https://github.com/HeyOkay/HaloBattery/releases/tag/prerelease-build) (`.github/workflows/prerelease.yml`). It is one rolling GitHub release, marked as a pre-release, so the app's updater never offers it. Testers download it there and report bugs with its commit id.
-  The tag stays fixed to avoid tag-fetch conflicts. Use the exact build commit
-  linked in the release notes for source; GitHub's automatic source archives
-  reflect the fixed tag and may differ from the latest binaries.
+- **Test builds**: every push to `pre-release` runs tests and builds Actions
+  artifacts (`.github/workflows/prerelease.yml`), without publishing a release.
+  To publish a selected candidate, use **Actions > Pre-release build > Run
+  workflow**, select `pre-release` and enable **Publish this candidate**
+  (`publish_prerelease`), or run
+  `gh workflow run prerelease.yml --ref pre-release -f publish_prerelease=true`.
+  If Actions still shows the older default-branch form without this input, use
+  the CLI command above to pass it to the selected `pre-release` ref.
+  The boolean input defaults to false; ordinary manual runs only build artifacts.
+  Publication is allowed only from `pre-release` and creates a separate
+  [pre-release](https://github.com/HeyOkay/HaloBattery/releases). Each
+  `pre-<version>-<short SHA>-<run ID>-<attempt>` tag points
+  to the exact build commit; previous builds and source archives stay unchanged.
+  These releases never become the stable updater's Latest release. A failed
+  publication can leave a draft for inspection; a rerun uses a new tag and never
+  overwrites the old attempt.
+
 
 ```
 feat/* fix/* device/* --PR (squash)--> pre-release --release PR (merge commit)--> main --tag vX.Y.Z--> release
@@ -141,8 +162,8 @@ Before opening the release PR:
 
 1. Read new issue replies, PR review comments and hardware-test results, including
    follow-ups on the community fork. Record unresolved work in the original tracker.
-2. Check the latest `Tests` run and rolling pre-release build. Test the packaged app
-   and installer, and verify the updater points to `HeyOkay/HaloBattery`.
+2. Check the latest `Tests` run and selected pre-release candidate. Test the
+   packaged app and installer, and verify the updater points to `HeyOkay/HaloBattery`.
 3. Review known regressions and experimental device paths. A passing simulated test
    is not hardware confirmation. Do not promote guessed protocol changes without a
    named source and the required tester confirmation.
@@ -165,3 +186,7 @@ before promoting a candidate.
 - Even leads use pull requests: no direct pushes to `main` or `pre-release`. Only the owner may bypass this in an emergency.
 
 Lead reviewers listed in CODEOWNERS: `HeyOkay`, `ahmedkhursheed23` and `casparas123`. Collaborators must accept their invitations and have write access for their code-owner approvals to count. A lead's pull request into `main` needs approval from another lead.
+
+## 6. Donations
+
+You can support Halo Battery development through [Ko-fi](https://ko-fi.com/halobattery) or [PayPal](https://paypal.me/hellobattery).

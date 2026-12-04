@@ -6,17 +6,143 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.18.3] - 2026-12-04
+
 ### Changed
 
+- Use #E4A738 for the amber battery ring near the low-battery threshold.
+
+## [1.18.2] - 2026-11-27
+
+### Fixed
+
+- Show just the Phone Link battery percentage when the cache does not report charging.
+
+## [1.18.1] - 2026-11-27
+
+### Fixed
+
+- Read Simplified Chinese Phone Link companion caches, including the selected
+  device's connected header, remaining battery percentage and explicit charging
+  status. Retain the existing device identity, conflicting reading and stale
+  cache checks.
+
+## [1.18.0] - 2026-11-27
+
+### Added
+
+- Pulsar mice on the shared 8K Dongle Gen.2 (`3710:5406`) are named by the model the
+  mouse reports (X2N, X2H, X3, Xlite CrazyLight and the other XS-1 generation shapes)
+  instead of always "X2 CrazyLight Mini". Adds the X2N CrazyLight cable id `3710:3510`.
+- ASUS TUF Gaming H3 Wireless headset (`0B05:1963`): battery level from the voltage the
+  headset reports, in Armoury Crate's 25 % steps, using the read request captured from
+  Armoury Crate, and charging on the USB-C cable.
+- Akko Verge S9 Ultra (`36EB:1087` dongle, `36EB:0087` USB cable): read the level from the
+  dongle's HID report 2 (`02 10` link, `02 12` battery), decoded from a USBPcap capture of
+  the vendor app, with the frame's two-byte trailer computed and the reply's trailer
+  checked. The dongle exchange has no charging flag. Charging comes from the wired id
+  (`36EB:0087`), which the vendor app shows as a *Charging* card: its presence is the
+  charging signal and the level stays the dongle's last reading. Confirmed by the reporter
+  of [#505](https://github.com/HeyOkay/HaloBattery/issues/505): the level and the cable
+  charging state both work.
+
+- VXE R1 Pro Max on its cable as `373B:1273` (some units use ATK's vendor id on the
+  cable): the level and charging are read as on `3554:F58C`. On either cable id the
+  mouse keeps its receiver's icon, which turns to charging and back, instead of a
+  second icon that stayed for a poll interval after each plug or unplug; a name,
+  hidden choice or history saved under the old cable key moves to it.
+
+### Changed
+
+- Refresh the project README with theme-aware previews and a Russian translation.
+- Prepare a separate production signing chain for application executables,
+  Inno's embedded 64-bit helper, uninstallers and temporary setup copies, and the outer installer.
+  Production signing activation follows certificate issuance and verification
+  of trusted timestamped signatures and installer checks.
+- Recognize the pinned self-signed TEST certificate's untrusted-root result on
+  Windows without trusting the certificate or accepting other signature errors.
+- Make tray device names bold with smaller status details and fit menu widths to
+  their content. Double-click the highlighted name to rename it in place; Enter
+  saves and Escape cancels. Add a This device submenu for hiding, low-battery
+  alerts and device settings. Use a system tooltip above the name, balanced
+  name-highlight padding and a rounded rename field. Fit device-action and
+  alert-threshold submenus to their contents. Keep nested selections behind
+  overlapping submenus, close abandoned submenus after a short hover delay,
+  and smooth highlight edges and the rename hint's appearance. Returning to a
+  parent opener dismisses deeper menu levels; all alert menus share the same
+  threshold choices. Keep highlight moves in their existing layer and apply
+  structural window ordering together to avoid flicker in overlapping submenus.
+- Label the MSI provider as wireless devices in Portuguese, including keyboards.
+- Reduce the memory peak when Settings prepares Iconify search: build the name
+  index in one buffer without filling the browsing fingerprint cache.
+- Read the verified registry and icon manifests in small bounded chunks,
+  avoiding large temporary buffers while retaining size and integrity checks.
+- Use UTF-8 on both sides of the Iconify worker pipes so non-ASCII author names,
+  searches and profile paths load correctly on Windows with legacy code pages.
+- Send selected-icon changes as bounded deltas instead of repeating the full
+  list on every browse request; report corrupt registry streams consistently.
+- Reuse verified selected icon masters when reopening the catalog, and release
+  closed Settings sessions without waiting for cyclic garbage collection.
+- Browse and render Iconify candidates in a disposable process, releasing its
+  search indexes and rendering memory when Settings closes. Keep only selected
+  tray artwork in the app, and discard closed Settings preview frames.
+
+- Restrict battery requests to sourced HID control collections, keep confirmed
+  cable routes, hold unsourced receiver paths, and restore Barracuda receiver
+  mode after failed reads. Correct
+  URX and MCHOSE K87 request framing; identify Azoth 96 HE on its shared receiver.
+  Barracuda `1532:0550` automatic writes are held pending a sourced capture;
+  the owner-confirmed whole-build level does not identify its battery exchange.
+
+- Identify supported Sony USB controllers by their own pairing address so one
+  controller keeps its identity across USB ports and Bluetooth. Keep ambiguous
+  or anonymous controllers separate instead of transferring another pad's settings.
+- Refuse invalid controller battery states and capacities; report Sony battery
+  faults without repeatedly treating the controller as newly connected. Avoid
+  assigning Windows battery reports to multiple XInput pads by list order.
+- Identify the next pre-release as 1.18.0 and allow its updater to install the
+  stable 1.18.0 when available. Preview What's new uses the bundled changelog.
+- Refuse malformed Attack Shark R5 battery replies instead of turning an invalid
+  percentage into 0%. Keep the X820 keyboard's unsupported charging state unknown.
+- Keep custom icon artwork compressed in memory: about 20-60 KB per icon instead of
+  1 MB (single colour) or 4-8 MB (colour) of raw pixels.
+- Custom Iconify tray icons no longer load the whole icon-library registry at start-up
+  (about 4 MB, with a 12 MB peak while reading it); it is read when Settings browses
+  icons or an older selection has to be checked.
+- Start the tray menu's window system when the menu (or another window) first opens,
+  not at start-up: about 4 MB less for sessions that never open the menu, at the
+  cost of about 70 ms on the first open.
+- Use less memory while running: the app no longer keeps its full-size (1024 px)
+  icon artwork in memory after drawing the small icons it needs (about 4 MB), and
+  saving a tray icon no longer loads every Pillow image plugin (about 1.3 MB).
+
+- Wait briefly for GitHub release-attestation availability before completing
+  pre-release verification.
+
+- Publish selected pre-release builds manually, with matching source tags and
+  immutable assets, instead of replacing one rolling release. Automatic merge
+  builds remain available as Actions artifacts.
+
+- Read Bluetooth devices inside the app instead of in a background PowerShell
+  process, which used about 80 MB of memory on its own (#509). Same devices,
+  levels and connect/disconnect timing; PowerShell stays the fallback if the
+  in-app read fails.
+- Keep a Bluetooth phone's icon and last level live through Windows connection
+  flaps of up to 30 seconds instead of greying and removing it for a doze.
+  Expiry greys only that phone once; later missing snapshots remove it without
+  restarting the grace or changing other devices' disconnect counters.
+- Rename the Settings > About "Project page" link to "GitHub page", and move the
+  interface font and Lucide credits from their own card into Authors and
+  licenses.
 - Smoothly animate the Settings charge-ring preview when switching devices.
 - Align Settings and What’s new branding with the approved logo spacing and alignment.
 
 - URX Core75 now checks the product string as well as `36B0:3002`, so an
   EVO75 on the same receiver id is no longer labelled as a URX board (#448).
-- Keep the SignPath TEST credential in the protected signing jobs only; build
+- Keep the TEST signing credential in the protected signing jobs only; build
   and packaging jobs do not receive or forward it.
 
-- Add isolated, opt-in SignPath test signing for application and installer builds.
+- Add isolated, opt-in test signing for application and installer builds.
 - MCHOSE V9 no longer retries a refused output report as a feature report;
   Atlas Air no longer falls back to an unverified CoAP tunnel. Affected devices
   can show no reading until that connection's protocol is verified. Malformed
@@ -26,7 +152,96 @@ and the project follows [Semantic Versioning](https://semver.org/).
   and fade the header wordmark on hover. Share Close
   and Exit HaloBattery hover colors, with themed pressed feedback.
 
+- Refresh documented device-test evidence and distinguish pending support fixes
+  from released behavior.
+
+- Use independent protocol fixtures and cover the six originally surviving
+  battery/history mutations without changing device requests or controller identities.
+
 ### Added
+- ROYUAN 2.4 GHz keyboards (`3151:4011` receiver, reported on an Epomaker TH80 ISO):
+  read the receiver's `0xF7` status feature report - keyboard level, link byte and
+  device type - from the exchange documented and hardware-measured in
+  `dniminenn/sharkfin` (GPL-3.0, protocol reference only). Charging is shown from the
+  keyboard's own `3151:4015` enumeration when switched to wired mode (Fn+5) with a USB-C
+  data cable in; the 2.4 GHz status has no usable charging field, so a wall charger stays
+  unknown. Test build 2 confirmed wired charging on hardware; the wireless replies with
+  and without a wall charger differ only in the level byte
+  ([#560](https://github.com/HeyOkay/HaloBattery/issues/560)).
+- Read the Attack Shark R11 Ultra on its 2.4 GHz CompX 8K receiver
+  (`3554:FB44`) with the shared 17-byte power query, so the tray shows its
+  level and charging state (#525).
+  While charging it keeps the higher of the pre-cable level and the reply (the
+  mouse can report a few points lower, and a plug-in poll can catch the drop).
+  Reset that hold after receiver loss or a long gap; allow 30 seconds of query
+  and scheduling delay beyond the five-minute quiet interval for fresh replies.
+- Razer Basilisk V4 Pro (`1532:00E3` on its 2.4 GHz receiver, `1532:00E2` on
+  its USB cable): added to the Razer mice table, so the receiver is no longer
+  skipped as an unknown device and the cable identity reports charging through
+  the same read ([#514](https://github.com/HeyOkay/HaloBattery/issues/514)).
+- MCHOSE A7 V2 Pro (`3837:100A` on its receiver, `3837:4018` on its cable):
+  the same 0x06 status read as the A7 V2 Ultra on interface 2 `FF01:0001`.
+  Level and charging confirmed on one unit - 85 %, and charging on the cable.
+- A Ko-fi shortcut in the settings rail, above the Discord shortcut, opens
+  [ko-fi.com/halobattery](https://ko-fi.com/halobattery). The repository also
+  shows a Sponsor button with Ko-fi and PayPal.
+- Corsair SABRE v3 PRO Ultralight (`1B1C:2B42` receiver, `1B1C:2B43` on its
+  cable): read the level and charge state through the Slipstream V2 exchange of
+  OpenLinkHub's SABRE v3 packages - 512-byte reports to the paired mouse through
+  the receiver, 64-byte reports on the cable. Only plain property reads are
+  used; silence or refusals never trigger login or mode-changing writes. A cable
+  connecting the mouse to the PC counts as charging when the mouse gives no charge state.
+  Confirmed in [#543](https://github.com/HeyOkay/HaloBattery/issues/543) with
+  test build 3: 94 % on the receiver and 97 % with the charging animation on
+  the PC cable, on the reporter's unit.
+- Read the 8BitDo Ultimate 2 in DInput mode (hold B while pressing Home) from
+  its 34-byte status report: level in byte 14, and the charging bit in bit 7.
+  On the reporter's unit that bit stayed clear with a charger connected, so
+  charging is not shown for this controller rather than guessed
+  ([#520](https://github.com/HeyOkay/HaloBattery/issues/520)). XInput mode keeps
+  the level-only dongle query, where the controller reports no charging bit.
+- Razer BlackShark V3 Pro (`1532:0577`) on its 2.4 GHz receiver: it exposes
+  the same `ff14:0001` collections as the BlackShark V3, so it is read by that path
+  ([#519](https://github.com/HeyOkay/HaloBattery/issues/519)). The reporter
+  confirmed that the tray icon and charging animation appear on their headset.
+- IO Aurora (`3554:FB08` receiver): read the level with the CompX report-8
+  query, and the charging state from the mouse's own cable identity
+  (`3554:FB09`), which appears when it leaves the receiver on the cable.
+  Prefer the cable and accept fresh replies only after a complete query on the
+  captured control collection; keep old readings greyed when a query fails.
+  Confirmed on a user's unit: 100 % matching IO Hub, the charging ring on the
+  PC cable and clearing when unplugged ([#493](https://github.com/HeyOkay/HaloBattery/issues/493)).
+- Sony INZONE H5 (`054C:0EBF`): read its dongle's vendor HID collection
+  (`FF04:0001`) with the same Sony battery frame as the INZONE H9, which that
+  dongle carries over a COM port instead. Shows the level and charging state,
+  and the headset as offline while it is switched off. Confirmed on an H5:
+  50 % on battery, the charging state on the cable, and the icon going away
+  while the headset was off.
+- Add an outline Discord shortcut at the bottom of the navigation rail, with
+  a tooltip and a native fade to Discord's brand color on hover.
+- The 8BitDo Ultimate 2 Wireless is named as such in the controller list when it
+  is the only controller connected (next to another pad it keeps the generic name)
+  (#461).
+- 8BitDo Ultimate 2 Wireless on its 2.4 GHz dongle (`2dc8:310b`): ask the dongle for
+  the controller's battery with the query 8BitDo's own software sends
+  (`81 04 21 01 00 00 06`, level at byte 18), as documented by
+  [8bitdo-ultimate2-linux](https://github.com/MiguelSanzBr/8bitdo-ultimate2-linux).
+  Only the vendor collection is used; the answer has no charging field, so the
+  charging state stays unknown. The level is confirmed on the reporters' units;
+  ([#520](https://github.com/HeyOkay/HaloBattery/issues/520)).
+- Add battery monitoring for MSI VERSA PRO WIRELESS (`0DB0:1FC6`) and
+  STRIKE PRO WIRELESS (`0DB0:1620`) ([#539](https://github.com/HeyOkay/HaloBattery/issues/539)).
+- MCHOSE G98 Pro (`41E4:2004`) keyboard over the same Sinowealth `13 4A 01`
+  command as the K87, with the charging flag read from the reply's high
+  nibble. Level and charging confirmed on the reporter's hardware in
+  [#378](https://github.com/HeyOkay/HaloBattery/issues/378): 94 % on
+  battery, 50 % with the ring on the cable.
+- Logitech G325 LIGHTSPEED (`046D:0B21`): read its vendor `0x50`/`0x23`
+  battery report on `ffa0:0001`, including the charging state. Confirmed on
+  the reporter's hardware in [#232](https://github.com/HeyOkay/HaloBattery/issues/232):
+  the level matched G HUB and the ring followed the cable.
+- Add links to the HaloBattery website and the Discord community to Settings >
+  About.
 - Add Kazakh and Ukrainian throughout Settings, tray menus and notifications,
   with Windows language detection and native Cyrillic headings.
 - Percentage in the icon: devices that only report coarse battery steps now
@@ -47,6 +262,8 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Logitech G435 LIGHTSPEED over its Realtek receiver (`046D:0ACB`): battery as an
   approximate level, read at most once every 15 minutes and cached between reads
   because each read mutes USB audio for about 0.8 s.
+
+- Add Zaopin Z2 4K battery reporting over USB-C and the 2.4 GHz receiver.
 
 - **Logitech G PRO X3 SUPERSTRIKE mouse**: recognize the LIGHTSPEED receiver
   (`046d:c54f`) and the device's alternate HID++ collections (`ff43:0301`
@@ -110,8 +327,19 @@ and the project follows [Semantic Versioning](https://semver.org/).
   26 `0x01` (cable in, battery full) is shown as charging along with `0x02`.
 - ATTACKSHARK X66 (`0C45:FEFE` receiver, `X66 2.4G`): read the Sonix
   33-byte battery reply; confirmed on hardware in #446. Charging is not exposed.
+- **Attack Shark R5 Ultra** (`373E:0047`) reads its battery over the receiver's root `ffff:0000` collection using the R6/R8/M5 Ultra feature-report protocol. Confirmed on hardware in [#372](https://github.com/HeyOkay/HaloBattery/issues/372): 91 % on the 2.4 GHz receiver.
+- **Attack Shark X820 Ultra** on its own 2.4 GHz receiver (`3151:5006`, "2.4G Wireless Keyboard") reads through the ROYUAN/MonsGeek `0xF7` status query. Confirmed at 100 % in [#372](https://github.com/HeyOkay/HaloBattery/issues/372); the wired `3151:5002` collection is not used.
+- Sony INZONE H9 II (`054C:0FA8`) support over its receiver's `FF04:0001` HID
+  control channel, using the read-only status query from
+  marcinjakubowski/zoneout. The reporter confirmed the level in an earlier test
+  build (#387); this bounded, exact-target implementation has offline tests,
+  with fresh hardware and charging-transition confirmation still pending.
+- AJAZZ AJ159 PRO (`3151:402d`, "AJAZZ 2.4G 8K") reads its level through the AJ-series feature exchange (`0xF7` poll, `GET_FEATURE 0x05`), with no charging flag. Confirmed on hardware in [#289](https://github.com/HeyOkay/HaloBattery/issues/289); the Kysona Uranus on the same transport remains held until its own confirmation.
 - Russian localization, including native settings, tray menus, notifications,
   Windows language detection and Russian plural forms.
+- Polish interface translation, including Windows language detection and Polish
+  plural forms for estimates and device counts.
+- Portuguese interface translation, including Windows language detection and Portuguese plural forms for estimates and device counts.
 - License-only Iconify eligibility without independent brand/logo/Bluetooth
   name filters. Search all reviewed names with 50-candidate pages, round arrow
   and number buttons, predecoded neighboring previews and bounded parallel
@@ -141,7 +369,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
   the 80 × 80 pixel tray preview uses the actual icon renderer at 500%.
   Double-clicking a device's tray icon opens settings for that exact device.
   The compact right-click menu keeps device settings, refresh, app settings,
-  diagnostics, updates when available and exit within reach. All seven
+  diagnostics, updates when available and exit within reach. All eleven
   interface languages remain available.
 - Bundled Outfit and Onest fonts (SIL Open Font License 1.1) and Lucide
   navigation and control glyphs for the settings window.
@@ -231,7 +459,40 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - **Wraith W1 / W1 Freestyle** on the shared PixArt ids: model check and pushed
   status report, level and charging. Unverified in the app.
 
+- **JBL Quantum 350 Wireless** on its 2.4 GHz receiver (`0ecb:206b`): read with the
+  receiver's HIDV1 feature reports (`0x68` link, `0x49` level in 5 % steps), the
+  same exchange krisgfx9/Wireless-Device-Battery-Monitor uses. Charging is not
+  exposed by this protocol, so the level is shown with the charger unknown.
+  Test build pending on the reporter's unit.
+
+- Add explicitly acknowledged local device diagnostics with exclusive device access,
+  bounded native cleanup and sanitized JSON reports. Unverified device protocols
+  stay disabled during normal use.
+
 ### Fixed
+
+- Refuse normal startup when the shared instance guard cannot be created,
+  and retain its handle so app startup respects diagnostic exclusivity.
+- Show the Attack Shark R1 charging animation over its 2.4 GHz receiver,
+  including when powered by a wall charger.
+- Extend the Settings Close button hit target to the top-right corner while
+  preserving its visible size, position and hover/pressed feedback.
+
+- 8BitDo Ultimate 2 on its USB cable: show no battery level rather than Windows'
+  `1000/1000` placeholder as 100 %. The pad answers its dongle only, and in XInput
+  mode - dongle or cable - it publishes no charging state either (#520).
+
+- Accept the documented Corsair Virtuoso XT USB cable (`1B1C:0A62`) battery
+  and charging reply without relaxing receiver or other model validation.
+
+- Explicitly support Beast X Max USB cable (`36A7:A881`) battery and charging,
+  preserving one icon across cable/receiver transitions and limiting feature
+  requests to documented device identities and battery collections.
+
+- Glorious Model O: when another app (SignalRGB) is writing to the same vendor
+  feature report, the diagnostics now say the channel is busy instead of
+  reporting the mouse as asleep, and a refused write marks that reading stale
+  without stopping any other mouse (#281).
 - Slightly inset pictograms inside the Classic thick ring while preserving the thin-ring layout.
 - Keep the last reported Phone Link charge visible when its cache does not
   change; stop stale charging animation and do not treat it as a live reading.
@@ -259,12 +520,17 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Read Arctis Pro Wireless through the sourced report-ID-zero fallback when the
   original exchange receives no answer; mark its coarse levels and unknown charging.
 - Refuse Glorious query echoes and provisional replies without suppressing real 0%.
-- Honor MonsGeek's keyboard-online flag instead of displaying a mouse-only
-  or disconnected-keyboard status as a current keyboard reading.
+- Honor MonsGeek's keyboard-online flag (zero while the keyboard is linked, as
+  MonsGeek's own driver reads it) instead of displaying a mouse-only or
+  disconnected-keyboard status as a current keyboard reading.
 - Refuse malformed percentages in AM Infinity and
   SteelSeries Aerox instead of clamping them to a misleading 100% reading.
 - Keep VGN N75 PRO preferences/history separate from ATK V75X while preserving
   ATK's cable/receiver key. Poll one active keyboard at a time, with cable priority.
+- Lofree Flow Lite84: read the dongle on Compx's own USB id `3554:FA0A` as well as
+  `05AC:024F`, keeping the product-string and FF02:0002 collection guard (#557).
+  Confirmed by the reporter of #557 on test build 1: level, charging on the cable,
+  and the reading cleared when unplugged.
 - Keep Lofree Flow queries on the verified receiver control collection, preventing
   fallback writes to AULA F108 and other devices sharing its USB ID (#413).
 - Integrate guarded AULA F108 Pro, MCHOSE K7 V2 Ultra+, EWEADN X23 Pro,
@@ -341,6 +607,20 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Optically center asymmetric Iconify pictograms without changing their size
   or source colors.
 
+- Keychron Ultra-Link 8K: fall back to an output report when the receiver
+  rejects SET_FEATURE, read the charging flag in bit 7 of byte 20, and query
+  every matching receiver collection so two 8K dongles get separate icons,
+  each keyed on its own receiver so unplugging one never renames the other
+  (#373). Only documented battery collections are opened, and the output
+  retry is made only on `ffc1:0001`. The level was confirmed on a G4 with the
+  test build; the charging indication has not been reported yet.
+- Keychron Nape Pro (`3434:d026`): prefer the `ffc1:0001` battery collection
+  over the `ff60` VIA page, retry the identical `b3 06` frame with `write()`
+  on that collection when SET_FEATURE is refused or unanswered, and report the
+  charging bit. A Keychron receiver without a battery collection is skipped:
+  its keyboard, VIA and other collections are never opened or written.
+  Confirmed on hardware by @cocowalla in #270: the Keychron M6 icon and
+  100 % level match Keychron Launcher.
 - Show the closed-eye Lucide glyph when a device is hidden from the tray.
 
 - Use single-language Language card headings in English, French and Spanish.
@@ -361,6 +641,19 @@ and the project follows [Semantic Versioning](https://semver.org/).
   transitions, and position backward navigation before the page settles.
 - Keep the colored Xbox logo centered inside the battery ring on both taskbar
   themes, and refresh the icon and charging previews with the current renderer.
+
+- **Razer Barracuda X (2022) on its USB cable** (`1532:0536`) is no longer sent any
+  command. 1.17.0 routed it to the BlackShark headset protocol on the strength of a
+  matching `ff00:0001` collection, but it is the cable identity, not a receiver, and
+  Windows refused every write ([#256](https://github.com/HeyOkay/HaloBattery/issues/256)).
+  The 2.4 GHz dongle (`1532:0552`) is read as before.
+
+## [1.17.1] - 2026-11-20
+
+### Changed
+
+- A sleeping device shows a grey centre pictogram. The battery ring keeps its
+  last known level and colour.
 
 ## [1.17.0] - 2026-11-12
 
@@ -517,6 +810,10 @@ source; their settings and battery history remain compatible.
 - **Razer Barracuda X (2022)** (`1532:0536`) - its receiver publishes `ff00:0001`, the
   collection the PA headset path reads, and the id was simply not routed there. Unverified
   on hardware; a test build is out for [#256](https://github.com/HeyOkay/HaloBattery/issues/256).
+  **Retracted after this release:** `0536` is the headset on its USB cable, not a
+  receiver; that collection has no output endpoint and Windows refused every write in the
+  #256 test. It never showed a battery level and is no longer sent anything (see
+  Unreleased). The 2.4 GHz dongle (`1532:0552`) is the supported path.
 
 ### Not enabled in this release
 
@@ -1623,7 +1920,11 @@ First public release.
   in or unplugged.
 - Settings and the autostart entry are migrated from the app's earlier name, Battery Tray.
 
-[Unreleased]: ../../compare/v1.17.0...HEAD
+[Unreleased]: ../../compare/v1.18.2...HEAD
+[1.18.2]: ../../compare/v1.18.1...v1.18.2
+[1.18.1]: ../../compare/v1.18.0...v1.18.1
+[1.18.0]: ../../compare/v1.17.0...v1.18.0
+[1.17.1]: ../../compare/v1.17.0...v1.17.1
 [1.17.0]: ../../compare/v1.15.0...v1.17.0
 [1.15.0]: ../../compare/v1.14.0...v1.15.0
 [1.14.0]: ../../compare/v1.13.0...v1.14.0

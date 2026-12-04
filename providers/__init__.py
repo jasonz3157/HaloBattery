@@ -21,11 +21,13 @@ from .bluetooth import BluetoothProvider  # noqa: F401
 from .xinput import XInputProvider  # noqa: F401
 from .logitech import LogitechProvider  # noqa: F401
 from .logitech_g435_rtk import LogitechG435RtkProvider  # noqa: F401
+from .logitech_g325 import LogitechG325Provider  # noqa: F401
 from .logitech_centurion import LogitechCenturionProvider  # noqa: F401
 from .steelseries import SteelSeriesProvider  # noqa: F401
 from .steelseries_elite import SteelSeriesEliteProvider  # noqa: F401
 from .jbl import JblProvider  # noqa: F401
 from .jbl_hidv3 import JblHidV3Provider  # noqa: F401
+from .jbl_quantum350 import JblQuantum350Provider  # noqa: F401
 from .keychron import KeychronProvider  # noqa: F401
 from .pulsar import PulsarProvider  # noqa: F401
 from .dareu import DareuProvider  # noqa: F401
@@ -42,6 +44,7 @@ from .asus import AsusProvider  # noqa: F401
 from .glorious import GloriousProvider  # noqa: F401
 from .gs3075t import Gs3075tProvider  # noqa: F401
 from .lamzu_sw import LamzuSinowealthProvider  # noqa: F401
+from .akko_s9 import AkkoS9Provider  # noqa: F401
 from .gwolves import GWolvesProvider  # noqa: F401
 from .lofree import LofreeProvider  # noqa: F401
 from .astro import AstroProvider  # noqa: F401
@@ -54,12 +57,14 @@ from .zowie import ZowieProvider  # noqa: F401
 from .dji import DjiProvider  # noqa: F401
 from .darmoshark import DarmosharkProvider  # noqa: F401
 from .lamzu import LamzuAtlantisProvider, LamzuProvider  # noqa: F401
+from .io_aurora import IoAuroraProvider  # noqa: F401
 from .vaxee import VaxeeProvider  # noqa: F401
 from .am_infinity import AmInfinityProvider  # noqa: F401
 from .blackshark_mtk import BlackSharkMtkProvider  # noqa: F401
 from .nzxt import NzxtProvider  # noqa: F401
 from .steam import SteamProvider  # noqa: F401
 from .inphic import InphicProvider  # noqa: F401
+from .attackshark_r5 import AttackSharkR5Provider  # noqa: F401
 from .irocks import IRocksProvider  # noqa: F401
 from .turtlebeach import TurtleBeachProvider  # noqa: F401
 from .urx import UrxProvider  # noqa: F401
@@ -67,17 +72,20 @@ from .skullcandy import SkullcandyProvider  # noqa: F401
 from .rapoo import RapooProvider  # noqa: F401
 from .ajazz import AjazzProvider  # noqa: F401
 from .sony_inzone import SonyInzoneProvider  # noqa: F401
+from .sony_h9ii import SonyH9IIProvider  # noqa: F401
 from .atk_nearlink import AtkNearlinkProvider  # noqa: F401
 from .fantech import FantechProvider  # noqa: F401
 from .finalmouse import FinalmouseProvider  # noqa: F401
 from .fractal import FractalProvider  # noqa: F401
 from .atk_keyboard import AtkKeyboardProvider  # noqa: F401
 from .attackshark_x66 import AttackSharkX66Provider  # noqa: F401
+from .attackshark_r11 import AttackSharkR11Provider  # noqa: F401
 from .hyperx_alpha_wireless import HyperXAlphaWirelessProvider  # noqa: F401
 from .jabra import JabraProvider  # noqa: F401
 from .hyperx_cloud_flight import HyperXCloudFlightProvider  # noqa: F401
 from .hyperx_ngenuity import HyperXNgenuityProvider  # noqa: F401
 from .monsgeek import MonsGeekProvider  # noqa: F401
+from .royuan import RoyuanProvider  # noqa: F401
 from .eweadn import EweadnProvider  # noqa: F401
 from .eweadn_ydx import EweadnYdxProvider  # noqa: F401
 from .mchose_kb import MchoseKbProvider  # noqa: F401

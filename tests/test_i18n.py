@@ -120,6 +120,33 @@ class CatalogTests(unittest.TestCase):
         for hours in (0.5, 1, 1.5, 5.4, 47.9, 48, 72, 200):
             self.assertEqual(i18n.format_left(hours * 3600), hb.history.format_left(hours * 3600))
 
+    def test_polish_plural_rules_and_genitive_months(self):
+        expected = {0: "many", 1: "one", 2: "few", 4: "few", 5: "many",
+                    12: "many", 14: "many", 22: "few", 25: "many"}
+        for count, form in expected.items():
+            with self.subTest(count=count):
+                self.assertEqual(i18n.LANGUAGES["pl"].plural_rule(count), form)
+                self.assertIn(str(count), i18n.translate("duration.hours", language="pl", count=count))
+        self.assertEqual(i18n.translate("date.month.11", language="pl"), "listopada")
+        self.assertEqual(hb.whatsnew.nice_date("2026-11-16", language="pl"), "16 listopada 2026")
+
+    def test_polish_plural_rule_handles_signed_and_non_integer_counts(self):
+        rule = i18n.LANGUAGES["pl"].plural_rule
+        for count, expected in ((-1, "one"), (-2, "few"), (-12, "many"), (21, "many"),
+                                (101, "many"), (102, "few"), (112, "many")):
+            with self.subTest(count=count):
+                self.assertEqual(rule(count), expected)
+        for count in (True, False, None, "2", 1.0, 1.5):
+            with self.subTest(count=count):
+                self.assertEqual(rule(count), "other")
+
+    def test_polish_user_visible_text_uses_ascii_hyphens(self):
+        for key, value in i18n.LANGUAGES["pl"].catalog.items():
+            for text in value.values() if isinstance(value, Mapping) else (value,):
+                with self.subTest(key=key):
+                    self.assertNotIn("\u2013", text)
+                    self.assertNotIn("\u2014", text)
+
     def test_nonpositive_estimates_and_positive_boundary(self):
         expected = {"en": "no use left", "fr": "aucune autonomie restante",
                     "zh-TW": "無剩餘使用時間", "zh-CN": "无剩余使用时间",
@@ -330,6 +357,14 @@ class PresentationTests(unittest.TestCase):
         st.level = None
         self.assertEqual(hb.device_state(st, language="fr"), "aucune liaison (éteint ou en veille)")
 
+    def test_phone_link_tooltip_shows_charging_only_when_reported(self):
+        status = hb.DeviceStatus("phone_link:test", "Find X9 Pro", 99, False, True,
+                                 "phone_link", kind="phone", charging_known=False)
+        self.assertEqual(hb.describe(status, language="zh-CN"), "Find X9 Pro: 99%")
+
+        status.charging = status.charging_known = True
+        self.assertEqual(hb.describe(status, language="zh-CN"), "Find X9 Pro: 99%，充电中")
+
     def test_real_device_icon_uses_selected_language_during_a_poll(self):
         icon = test_hide_rename.MenuRefreshTests().make_icon()
         icon.app.cfg["language"] = "fr"
@@ -353,17 +388,19 @@ class PresentationTests(unittest.TestCase):
         self.assertIn("débranchez", hb.device_state(st, language="fr"))
 
     def test_every_provider_and_pictogram_is_translated(self):
+        # Held-only families keep all catalog keys but expose no ineffective switch.
+        visible = set(hb.PROVIDER_LABELS) - {"endgame_4k", "lamzu_sw"}
         for code in i18n.LANGUAGES:
             with self.subTest(language=code):
                 app = make_app({"language": code})
                 prefs = find(app.build_menu(None), app.tr("menu.preferences")).submenu
                 labels = [item.text for item in find(prefs, app.tr("preferences.providers")).submenu]
                 self.assertEqual(set(labels), {i18n.translate("provider." + key, language=code)
-                                               for key in hb.PROVIDER_LABELS})
+                                               for key in visible})
                 # New providers must also have reference keys, not just translations.
                 self.assertTrue(all("provider." + key in en.MESSAGES for key in hb.PROVIDER_LABELS))
                 if code == "en":
-                    self.assertEqual(set(labels), set(hb.PROVIDER_LABELS.values()))
+                    self.assertEqual(set(labels), {hb.PROVIDER_LABELS[key] for key in visible})
         owner = types.SimpleNamespace(status=dev())
         labels = [item.text for item in find(self.app.build_menu(owner), "Icône").submenu]
         self.assertEqual(labels, ["Automatique", "Souris", "Clavier", "Microphone", "Enceinte", "Webcam",

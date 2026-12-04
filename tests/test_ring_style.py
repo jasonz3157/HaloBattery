@@ -9,16 +9,16 @@ from PIL import Image, ImageDraw
 from halo import icons
 
 
-# Recorded before adding ring_style: current thin output must stay pixel-identical.
+# Recorded thin output, including the fork's preserved sleeping battery ring.
 _THIN_BASELINE = {
     (100, False, True, False, 16, False): 'e5168059bf769971ee434273e7ec6150833c1c5b5fe4e47b8dfbc482e69e9f0d',
     (75, False, True, False, 20, True): 'd348c81cfec6c1ccc5023ce91c321903b260cc8e97d78ddc9adf88d537764abd',
     (0, False, True, False, 32, False): 'be1ec7d5671b708934ed0d0b54761b35211bf3063ed7d382edbd5719bb547efc',
     (10, False, True, False, 24, False): 'bc3f414bbfa0c9dc7c56fa99c3b441ab74db3fe8360b2c1f48b9d816368fe76e',
-    (25, False, True, False, 40, True): 'fde2879fdfdda6a174332fb4ec7d2479e22d4476ed48ec06515d90c91dc2a5f7',
+    (25, False, True, False, 40, True): '625715b0dee2571fd068ab1171f4b0a0ecadfd8616cf7c73e3573369bac16d7d',
     (None, True, True, False, 32, False): '6fe6e10da74f9e8eac382f1975dccb368566588ae5ef10ee41a47ce8b5f30f0f',
     (None, False, True, True, 20, True): '38cc510f88029eeb83c7e4291d783272824695fb0865a3813b9ca8653546c0ea',
-    (60, False, False, False, 64, False): 'dd9f62c1c19b477b44bddf68a027bfa50208fe2dd42e3159db69ac8ea98a89e7',
+    (60, False, False, False, 64, False): 'acf35edb54f082bf9e7c8f42125211168d50a8659ce01f1312c12cb5ea421586',
 }
 _SIZES = (16, 20, 24, 32, 40, 48, 64, 80)
 _STATES = ((0, False, True, False), (100, False, True, False),
@@ -115,7 +115,7 @@ class RingStyleTests(unittest.TestCase):
                     for index in (0,23,45,89):
                         phase=index/icons.BREATH_FRAMES
                         expected=icons.render(level,True,online,light_taskbar=False,size=20,
-                            ring_style=style,pulse=icons.breath_level(phase),
+                            ring_style=style,pulse=icons.breath_level(phase) if online else 1.0,
                             animation_phase=phase if level is None else 0.)
                         self.assertEqual(frames[index].tobytes(),expected.tobytes())
                     if online:
@@ -140,12 +140,13 @@ class RingStyleTests(unittest.TestCase):
                     options=dict(size=32,light_taskbar=light,force_active=paused,custom_glyph=centre)
                     thin=icons.render(level,charging,online,**options)
                     classic=icons.render(level,charging,online,ring_style='classic',**options)
-                    active = online and (level is not None or charging or paused)
+                    active = level is not None or (online and (charging or paused))
                     alpha = 255 if active else 110
                     fg = (0,0,0) if light else (255,255,255)
                     self.assertEqual(centre.calls[0], (32,fg,alpha,230/255))
                     self.assertEqual(centre.calls[1], (32,fg,255,230/255))
-                    self.assertEqual(classic.getpixel((16,16)), (221,46,68,alpha))
+                    color = (221,46,68) if online else (128,128,128)
+                    self.assertEqual(classic.getpixel((16,16)), color+(alpha,))
                     self.assertGreater(classic.getpixel((12,12))[3], 0)
                     self.assertLess(classic.getpixel((12,12))[3], thin.getpixel((12,12))[3])
 

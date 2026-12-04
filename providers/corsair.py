@@ -4,8 +4,8 @@ without iCUE.
 Protocol from Sapd/HeadsetControl's corsair_void_v2w device:
 
   * the vendor collection on the receiver, which HeadsetControl identifies by
-    interface 4 (it gives no usage page/usage for it, so the interface number is
-    the only handle on that collection; a probe logs whatever it actually finds).
+    interface 4. Windows captures in #28 and PR #176 identify FF42:0001;
+    the sibling FF42:0002 notice channel is never written.
   * commands are 64 bytes with no leading report id: [0] 0x02, [1] endpoint,
     [2] 0x02, [3] command. Endpoint 0x08 is the receiver itself, 0x09 the
     headset behind it. Replies are 64 bytes. HeadsetControl writes the same
@@ -45,7 +45,7 @@ property, so a second app on the same dongle (iCUE, SignalRGB) can put an
 answer for another property on the channel that parses as a level; the ask is
 therefore repeated and only two equal answers are taken, the wait is a time
 window (traffic frames end a 500 ms read early), and a per-dongle budget
-bounds the try-every-collection fallback (review by @ahmedkhursheed23). The
+bounds reads across matching control collections (review by @ahmedkhursheed23). The
 Virtuoso RGB Wireless SE receiver (1b1c:0a40) runs the same exchange with two
 measured differences (#204, jeffpeng3's Linux proof-of-concept and the Windows
 probe): Windows refuses every report-id-prefixed write on it and takes the bare
@@ -70,7 +70,7 @@ return value, every frame with the time it took to arrive, a listen-only pass
 before writing anything (with the vendor app open it catches the vendor's own
 exchange), and - when the usual sequence yields nothing - the vendor app's
 fuller software-mode path. It also prints every collection's declared report
-lengths and tries the battery frame in each framing on every collection,
+lengths and tries only the sourced 64/65-byte framings on FF42:0001/interface 4,
 because a write Windows refuses locally looks exactly like a switched-off
 device. Normal polling keeps the short windows; a provider runs on the tray's
 timer and must never block it.
@@ -122,8 +122,8 @@ from .base import DeviceStatus, Provider, hexdump, log
 
 CORSAIR_VID = 0x1B1C
 
-USAGE_PAGE = 0
-USAGE = 0
+USAGE_PAGE = 0xFF42
+USAGE = 0x0001
 CONTROL_INTERFACE = 4           # the collection that carries the protocol
 
 RECEIVER_ENDPOINT = 0x08
@@ -359,6 +359,7 @@ BRAGI_SESSION_PIDS = {0x0A40}
 # resolveTarget tries 0x08 first on a wired id and 0x09 on a receiver, with the
 # other as the fallback (#570).
 BRAGI_WIRED_PIDS = {0x0A3D, 0x0A62}
+BRAGI_XT_CABLE_PID = 0x0A62
 # The M65 RGB Ultra Wireless on its cable (1b1c:1bb5) uses the same Bragi
 # battery/charge properties as OpenLinkHub's m65rgbultraWU package, on target
 # 0x08 only: that package sends nothing to 0x09, and in #411 the 0x09 fallback
@@ -371,6 +372,35 @@ BRAGI_EXACT_PIDS = {0x1BA6, M65_CABLE_PID}
 # #204; the wired M65 uses the same property in OpenLinkHub's m65rgbultraWU
 # package, and its Slipstream receiver uses m65rgbultraW's charge query (#411).
 BRAGI_CHARGE_PIDS = set(BRAGI_BARE_PIDS) | {0x1BB5, 0x1BA6}
+# The SABRE v3 PRO (receiver 2b42, mouse on cable 2b43) is the newer
+# Slipstream V2 exchange, not Bragi. OpenLinkHub's sabrev3proW package reaches
+# the mouse through the receiver with 512-byte reports addressed to the paired
+# device (endpoint 1); its sabrev3proWU package talks to the mouse on its cable
+# with 64-byte reports and endpoint 0. Measured through the receiver in #543:
+# `01 00 01 02 00 84 03` - endpoint, 00, 01, the command, status 0, then the
+# value (0x0384 = 900 tenths = 90 %).
+# Only the reporter-tested plain property reads are used. A refusal or silence
+# never adds a login or a software/hardware-mode write.
+SABRE_V3_PIDS = {
+    0x2B43: "Corsair SABRE v3 PRO Ultralight",   # the mouse on its cable
+    0x2B42: "Corsair SABRE v3 PRO Ultralight",   # its 2.4 GHz receiver
+}
+SABRE_V3_CABLE_PID = 0x2B43
+SABRE_V3_KEY = "corsair:sabre-v3"
+SABRE_V3_MSG_SIZE = 512
+SABRE_V3_WRITE_SIZE = SABRE_V3_MSG_SIZE + 1
+SABRE_V3_CABLE_WRITE_SIZE = 64 + 1
+SABRE_V3_ENDPOINT = 0x01
+SABRE_V3_CABLE_ENDPOINT = 0x00
+SABRE_V3_ROUTES = {                      # (endpoint, output report size)
+    0x2B43: (SABRE_V3_CABLE_ENDPOINT, SABRE_V3_CABLE_WRITE_SIZE),
+    0x2B42: (SABRE_V3_ENDPOINT, SABRE_V3_WRITE_SIZE),
+}
+SABRE_V3_CMD_GET = 0x02
+SABRE_V3_PROP_BATTERY = 0x0F
+SABRE_V3_PROP_CHARGE = 0x10
+SABRE_V3_READ_MS = 500
+SABRE_V3_REPLY_MS = 600                  # wait for the answer to one request
 
 
 def bragi_request(prop: int = BRAGI_PROP_BATTERY,
@@ -431,6 +461,31 @@ def parse_bragi(reply) -> Optional[int]:
     if value is None or value == 0 or value > BRAGI_LEVEL_MAX:
         return None
     return value // 10
+
+
+def parse_bragi_xt_cable(reply, *, charging: bool = False):
+    """The wired XT's own GET reply; only used for its target-08 requests.
+
+    HeadsetControl identifies 0A62 as the self-addressed XT, and maps target 08
+    to reply source 00 while checking report ID, command and status:
+    https://github.com/Sapd/HeadsetControl/blob/163c6edf744c28804d95e3653e5ea7bc9486b46c/lib/devices/corsair_virtuoso_xt.hpp#L370-L405
+    https://github.com/Sapd/HeadsetControl/blob/163c6edf744c28804d95e3653e5ea7bc9486b46c/lib/devices/corsair_virtuoso_xt.hpp#L440-L554
+    Receiver parsing deliberately keeps rejecting source 00.
+    """
+    if not reply:
+        return None
+    data = list(reply)
+    if len(data) == BRAGI_MSG_SIZE + 1 and data[0] == 0:
+        data = data[1:]
+    if len(data) != BRAGI_MSG_SIZE or data[:4] != [0x01, 0x00, 0x02, 0x00]:
+        return None
+    if any(type(byte) is not int or not 0 <= byte <= 255 for byte in data):
+        return None
+    value = int.from_bytes(bytes(data[4:8]), "little")
+    if charging:
+        return {1: True, 2: False}.get(value)
+    return value // 10 if value <= BRAGI_LEVEL_MAX else None
+
 
 
 def _parse_bragi_cable_raw(reply) -> Optional[int]:
@@ -529,6 +584,62 @@ def parse_level(r) -> Optional[int]:
     return vendor // 10
 
 
+def sabre_v3_frame(prop: int, endpoint: int = SABRE_V3_ENDPOINT,
+                   size: int = SABRE_V3_WRITE_SIZE) -> bytes:
+    """A plain Slipstream V2 get-property report: report id 0, endpoint, 01 01, 02, property."""
+    frame = bytearray(size)
+    frame[1] = endpoint
+    frame[2] = 0x01
+    frame[3] = 0x01
+    frame[4] = SABRE_V3_CMD_GET
+    frame[5] = prop
+    return bytes(frame)
+
+
+def sabre_v3_reply(r, endpoint: int, cmd: int) -> Optional[Tuple[int, bytes]]:
+    """(status, data) when `r` answers `cmd` sent to `endpoint`, otherwise None.
+
+    A reply echoes the endpoint at byte 0 and the command at byte 3; byte 4 is
+    the status (0 = done) and the data starts at byte 5. hidapi drops the zero
+    report id on Windows; a reply that still carries it is one byte further on.
+    The receiver also sends frames of its own on this collection - `00 00 04 0d`
+    arrived in place of the charge answer in #543 - so anything else is skipped.
+    """
+    if not r:
+        return None
+    data = bytes(r)
+    for start in (0, 1):
+        if start and data[0] != 0x00:
+            break
+        if len(data) < start + 5:
+            break
+        if data[start] == endpoint and data[start + 3] == cmd:
+            return data[start + 4], data[start + 5:]
+    return None
+
+
+def parse_sabre_v3_level(data) -> Optional[int]:
+    """Property 0x0F's value: tenths of a percent, little-endian."""
+    if not data or len(data) < 2:
+        return None
+    raw = data[0] | (data[1] << 8)
+    if not 10 <= raw <= 1000:
+        return None
+    return raw // 10
+
+
+def parse_sabre_v3_charge(data) -> Optional[bool]:
+    """Property 0x10's value: 1 charging, 2 on battery, 3 full (OpenLinkHub)."""
+    if not data:
+        return None
+    state = data[0]
+    if state == 1:
+        return True
+    if state in (2, 3):
+        return False
+    return None
+
+
 class CorsairProvider(Provider):
     name = "corsair"
 
@@ -580,38 +691,34 @@ class CorsairProvider(Provider):
                     pass
         return None
 
+    @staticmethod
+    def _control_collections(infos: List[dict]) -> List[dict]:
+        # HeadsetControl corsair_void_v2w.hpp interface 4; Windows capture:
+        # https://github.com/HeyOkay/HaloBattery/pull/176#issuecomment-6031065546
+        return [d for d in infos if d.get("interface_number") == CONTROL_INTERFACE
+                and (d.get("usage_page"), d.get("usage")) == (USAGE_PAGE, USAGE)]
+
     def _pick(self, infos: List[dict]) -> Optional[dict]:
-        for d in infos:
-            if d.get("interface_number") == CONTROL_INTERFACE:
-                return d
-        self._diag.append(f"  no interface {CONTROL_INTERFACE} collection; "
-                          f"falling back to the first of {len(infos)}")
-        return infos[0] if infos else None
+        collections = self._control_collections(infos)
+        if collections:
+            return collections[0]
+        self._diag.append(f"  no interface {CONTROL_INTERFACE} "
+                          f"{USAGE_PAGE:04x}:{USAGE:04x} collection; not opening HID")
+        return None
 
     def _pick_bragi(self, infos: List[dict]) -> List[dict]:
-        """The dongle's vendor collections, the one that answers first.
+        """Only the ff42:0001 command/reply collection from #56 and #154.
 
-        It has two (0xFF42:0x0001 and 0xFF42:0x0002, from the #56 dump): the
-        exchange answers on usage 0x0001, while 0x0002 is its notice channel and
-        is not asked. When 0xFF42 is missing, the remaining collections are tried,
-        which then costs one read window.
+        HeadsetControl's corsair_virtuoso_xt.hpp getCapabilityDetail(),
+        lines 97-102, identifies the same pair for the XT/SE devices:
+        https://github.com/Sapd/HeadsetControl/blob/master/lib/devices/corsair_virtuoso_xt.hpp#L97-L102
         """
-        if any(d.get("product_id") in BRAGI_EXACT_PIDS for d in infos):
-            # The M65 ids (#411): only the collection both identities answered on.
-            exact = [d for d in infos
-                     if (d.get("usage_page"), d.get("usage")) == (BRAGI_VENDOR_PAGE,
-                                                                  BRAGI_USAGE)]
-            if not exact:
-                self._diag.append(f"  no {BRAGI_VENDOR_PAGE:04x}:{BRAGI_USAGE:04x} "
-                                  "collection; nothing sent")
-            return sorted(exact, key=lambda d: d.get("interface_number") or 99)
-        vend = [d for d in infos if d.get("usage_page") == BRAGI_VENDOR_PAGE]
+        vend = [d for d in infos
+                if (d.get("usage_page"), d.get("usage")) == (BRAGI_VENDOR_PAGE, BRAGI_USAGE)]
         if not vend:
-            self._diag.append(f"  no {BRAGI_VENDOR_PAGE:04x} collection; trying all "
-                              f"{len(infos)}")
-            vend = list(infos)
-        return sorted(vend, key=lambda d: (0 if d.get("usage") == BRAGI_USAGE else 1,
-                                           d.get("interface_number") or 99))
+            self._diag.append(f"  no {BRAGI_VENDOR_PAGE:04x}:{BRAGI_USAGE:04x} collection; "
+                              "not opening HID")
+        return sorted(vend, key=lambda d: d.get("interface_number") or 99)
 
     def _ask_bragi(self, dev, window: float, parse=parse_bragi) -> Optional[int]:
         """One ask's answer within a time window; the parsed value, or None."""
@@ -718,6 +825,8 @@ class CorsairProvider(Provider):
                               .get(state, "not charging"))
             return state == 1
         charge_parse = parse_bragi_charge
+        if pid == BRAGI_XT_CABLE_PID and route == BRAGI_ROUTE_DONGLE:
+            charge_parse = lambda reply: parse_bragi_xt_cable(reply, charging=True)
         value = self._ask_bragi(dev, min(BRAGI_CONFIRM_WINDOW_S,
                                          deadline - time.monotonic()),
                                 parse=charge_parse)
@@ -726,6 +835,108 @@ class CorsairProvider(Provider):
             return None
         self._diag.append("  charge state: " + ("charging" if value else "on battery"))
         return bool(value)
+
+    def _sabre_v3_read(self, dev, timeout_ms: int = SABRE_V3_READ_MS) -> bytes:
+        try:
+            return bytes(dev.read(SABRE_V3_WRITE_SIZE, max(1, timeout_ms)) or b"")
+        except (OSError, IOError, ValueError) as e:
+            self._diag.append(f"  SABRE v3 read: {e}")
+            return b""
+
+    def _sabre_v3_ask(self, dev, frame: bytes, endpoint: int, cmd: int,
+                      label: str) -> Optional[Tuple[int, bytes]]:
+        """Send one request and wait for its own answer, skipping anything else.
+
+        Reports still queued from earlier are dropped first, as OpenLinkHub's
+        Slipstream V2 transfer does before every write.
+        """
+        for n in range(8):
+            r = self._sabre_v3_read(dev, FLUSH_TIMEOUT_MS)
+            if not r:
+                break
+            if n < 2:
+                self._diag.append(f"  {label}: dropped queued {hexdump(r, 8)}")
+        sent = dev.write(frame)
+        if sent is not None and sent < 0:
+            self._diag.append(f"  {label}: write refused ({sent})")
+            return None
+        t0 = time.monotonic()
+        deadline = t0 + SABRE_V3_REPLY_MS / 1000.0
+        skipped = 0
+        while True:
+            left_ms = int((deadline - time.monotonic()) * 1000)
+            if left_ms <= 0:
+                break
+            r = self._sabre_v3_read(dev, left_ms)
+            if not r:
+                break
+            got = sabre_v3_reply(r, endpoint, cmd)
+            if got is None:
+                if skipped < 3:
+                    self._diag.append(f"  {label}: skipped {hexdump(r, 8)}")
+                skipped += 1
+                continue
+            ms = int((time.monotonic() - t0) * 1000)
+            self._diag.append(f"  {label} reply ({ms} ms): {hexdump(r, 8)}")
+            return got
+        self._diag.append(f"  {label}: no reply")
+        return None
+
+    def _sabre_v3_battery(self, dev, endpoint: int, size: int,
+                          label: str) -> Tuple[str, Optional[int]]:
+        """("ok", level), or ("refused" | "silent" | "empty", None)."""
+        got = self._sabre_v3_ask(dev, sabre_v3_frame(SABRE_V3_PROP_BATTERY, endpoint, size),
+                                 endpoint, SABRE_V3_CMD_GET, label)
+        if got is None:
+            return "silent", None
+        status, data = got
+        if status != 0:
+            self._diag.append(f"  {label}: refused, status {status:02x}")
+            return "refused", None
+        level = parse_sabre_v3_level(data)
+        if level is None:
+            self._diag.append(f"  {label}: no level in {hexdump(data, 4)}")
+            return "empty", None
+        return "ok", level
+
+    def _query_sabre_v3(self, path: bytes,
+                        pid: int) -> Optional[Tuple[int, Optional[bool]]]:
+        """Read the plain properties only; never log in or change the mouse's mode."""
+        endpoint, size = SABRE_V3_ROUTES.get(pid, (SABRE_V3_ENDPOINT, SABRE_V3_WRITE_SIZE))
+        dev = hid.device()  # type: ignore[union-attr]
+        try:
+            dev.open_path(path)
+        except (OSError, IOError) as e:
+            self._diag.append(f"  open: {e}")
+            return None
+        try:
+            self._diag.append(f"  endpoint {endpoint:02x}, {size - 1}-byte reports")
+            _state, level = self._sabre_v3_battery(dev, endpoint, size, "battery")
+            if level is None:
+                self._diag.append("  no SABRE v3 level")
+                return None
+            charge = None
+            got = self._sabre_v3_ask(dev, sabre_v3_frame(SABRE_V3_PROP_CHARGE, endpoint, size),
+                                     endpoint, SABRE_V3_CMD_GET, "charge")
+            if got is not None:
+                status, data = got
+                if status == 0:
+                    charge = parse_sabre_v3_charge(data)
+                    if charge is None:
+                        self._diag.append(f"  charge: unknown state {hexdump(data, 2)}")
+                else:
+                    self._diag.append(f"  charge: refused, status {status:02x}")
+            self._diag.append(f"  -> {level}% (plain read), charging="
+                              + ("unknown" if charge is None else str(charge)))
+            return level, charge
+        except (OSError, IOError, ValueError) as e:  # pragma: no cover - hidapi
+            self._diag.append(f"  SABRE v3 error: {e}")
+        finally:
+            try:
+                dev.close()
+            except Exception:
+                pass
+        return None
 
     def _query_bragi(self, path: bytes, deadline: float,
                      pid: int) -> Optional[Tuple[int, Optional[bool]]]:
@@ -753,13 +964,15 @@ class CorsairProvider(Provider):
             self._drain(dev)
             if pid in BRAGI_SESSION_PIDS:
                 self._bragi_session(dev, deadline, pid)
-            parse = parse_bragi_cable if pid == 0x1BB5 else parse_bragi
             routes = self._routes(pid)
             first = None
             route = routes[0]
             for i, route in enumerate(routes):
                 if not self._write_bragi(dev, route=route, pid=pid):
                     return None
+                parse = (parse_bragi_xt_cable
+                         if pid == BRAGI_XT_CABLE_PID and route == BRAGI_ROUTE_DONGLE
+                         else parse_bragi_cable if pid == M65_CABLE_PID else parse_bragi)
                 first = self._ask_bragi(dev, min(BRAGI_WINDOW_S,
                                                  deadline - time.monotonic()), parse=parse)
                 if first is not None:
@@ -894,28 +1107,19 @@ class CorsairProvider(Provider):
                               f"{d.get('usage_page', 0):04x}:{d.get('usage', 0):04x} {shown}")
         return caps_by_path
 
-    def _probe_matrix(self, infos: List[dict],
-                      caps_by_path: Dict[bytes, Optional[Tuple[int, int, int]]]) -> None:
-        """Probe only: try the battery frame in each framing, on every collection.
+    def _probe_matrix(self, infos: List[dict]) -> None:
+        """Probe the sourced 64/65-byte shapes on matching control collections.
 
-        The first collection that takes a write is reused for one more ask, so the
-        next build can start from it. A write Windows refuses never reaches the
-        dongle, which is the state #28's logs were stuck in.
+        #28 and PR #176 establish the two framing variants, not arbitrary
+        caps-sized reports or permission to write to sibling notice channels.
         """
-        self._diag.append("  probe: write shapes, collection by collection")
-        order = sorted(infos,
-                       key=lambda d: (0 if d.get("interface_number") == CONTROL_INTERFACE else 1,
-                                      0 if (d.get("usage_page") or 0) >= 0xFF00 else 1))
+        self._diag.append("  probe: write shapes on documented control collections")
+        order = self._control_collections(infos)
         frame = make_request(HEADSET_ENDPOINT, BATTERY_SUB, CMD_BATTERY)
         for d in order:
-            key = d.get("path")
-            key = bytes(key) if isinstance(key, (bytes, bytearray)) else None
-            caps = caps_by_path.get(key) if key is not None else None
             where = (f"iface={d.get('interface_number')} "
                      f"{d.get('usage_page', 0):04x}:{d.get('usage', 0):04x}")
             shapes = [("write65-rid0", frame), ("write64-norid", frame[1:])]
-            if caps and caps[1] and caps[1] != len(frame):
-                shapes.append((f"write{caps[1]}-rid0", (frame + [0x00] * caps[1])[:caps[1]]))
             dev = hid.device()
             try:
                 dev.open_path(d.get("path"))
@@ -1121,18 +1325,56 @@ class CorsairProvider(Provider):
             self._diag.append(f"[Corsair] pid={pid:04x} '{name}' "
                               f"iface={d.get('interface_number')} "
                               f"{d.get('usage_page', 0):04x}:{d.get('usage', 0):04x}")
-            caps_by_path: Dict[bytes, Optional[Tuple[int, int, int]]] = {}
             if in_probe():
                 self._diag.append(f"  path: {d.get('path', b'')!r}")
-                caps_by_path = self._probe_caps(mine)
+                self._probe_caps(mine)
             reply = self._query(d["path"])
             if reply is None and in_probe():
-                self._probe_matrix(mine, caps_by_path)
+                self._probe_matrix(mine)
             level = parse_level(reply)
             if level is None:
                 continue
             out.append(DeviceStatus(f"corsair:{pid:04x}", name, level, False, True,
                                     "corsair", kind="headset"))
+        # The SABRE v3 PRO is the Slipstream V2 exchange. The mouse's own
+        # identity (2b43) appears while its cable connects it to this PC and is
+        # asked first; the receiver (2b42) is asked as well, so a diagnostics
+        # shows both paths. A cable reading wins. When the mouse gives no charge
+        # state, its cable identity being present means it is charging from
+        # this PC (the HS80 rule above).
+        sabre: Dict[int, Tuple[int, Optional[bool]]] = {}
+        sabre_cable = any(d.get("product_id") == SABRE_V3_CABLE_PID for d in infos)
+        for pid in SABRE_V3_PIDS:
+            mine = [d for d in infos if d["product_id"] == pid and d["path"] not in seen]
+            if not mine:
+                continue
+            d = next((i for i in mine
+                      if (i.get("usage_page"), i.get("usage")) == (BRAGI_VENDOR_PAGE,
+                                                                   BRAGI_USAGE)), None)
+            if d is None:
+                self._diag.append(f"[Corsair SABRE v3] pid={pid:04x}: no "
+                                  f"{BRAGI_VENDOR_PAGE:04x}:{BRAGI_USAGE:04x} collection")
+                continue
+            self._diag.append(f"[Corsair SABRE v3] pid={pid:04x} "
+                              f"'{SABRE_V3_PIDS[pid]}' iface={d.get('interface_number')}")
+            seen.add(d["path"])
+            got = self._query_sabre_v3(d["path"], pid)
+            if got is not None:
+                sabre[pid] = got
+        if sabre:
+            pid = SABRE_V3_CABLE_PID if SABRE_V3_CABLE_PID in sabre else next(iter(sabre))
+            level, charging = sabre[pid]
+            if charging is None and sabre_cable:
+                charging = True
+                self._diag.append("[Corsair SABRE v3] charging: the mouse's cable "
+                                  "identity is present")
+            out.append(DeviceStatus(
+                SABRE_V3_KEY, SABRE_V3_PIDS[pid], level, bool(charging), True,
+                "corsair", kind="mouse",
+                via="USB cable" if pid == SABRE_V3_CABLE_PID else "2.4 GHz receiver",
+                charging_known=charging is not None,
+            ))
+
         found: Dict[str, Tuple[int, bool, str, str]] = {}
         for pid, name in BRAGI_PIDS.items():
             mine = [d for d in infos if d["product_id"] == pid and d["path"] not in seen]
@@ -1174,10 +1416,12 @@ class CorsairProvider(Provider):
             mine = [d for d in infos if d["product_id"] == pid and d["path"] not in seen]
             if not mine:
                 continue
-            vend = [d for d in mine if d.get("usage_page") == VOID_VENDOR_PAGE]
+            # HeadsetControl corsair_void_rich.hpp getCapabilityDetail: FFC5:0001.
+            vend = [d for d in mine
+                    if (d.get("usage_page"), d.get("usage")) == (VOID_VENDOR_PAGE, VOID_USAGE)]
             self._diag.append(f"[Corsair void] pid={pid:04x} '{name}'"
                               + ("" if vend else f" (no {VOID_VENDOR_PAGE:04x} collection)"))
-            for d in sorted(vend or mine,
+            for d in sorted(vend,
                             key=lambda x: (0 if x.get("usage") == VOID_USAGE else 1,
                                            x.get("interface_number") or 0)):
                 self._diag.append(f"  iface={d.get('interface_number')} "

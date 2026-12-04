@@ -4,6 +4,7 @@ import io
 import json
 from pathlib import Path
 import queue
+import re
 import subprocess
 import threading
 from types import SimpleNamespace
@@ -16,6 +17,7 @@ from halo import settings_host as host
 
 def controller():
     model = Mock()
+    model.context = {"data_dir": Path("data")}
     status = SimpleNamespace(level=42, charging=None, online=True)
     model.snapshot.return_value = dict(cfg=dict(language="en", low=20, interval=60, icon_theme="auto",
         badges=True, percent_in_icon=False, animation=True, names={"a": "private"}),
@@ -240,6 +242,34 @@ class SettingsHostTests(unittest.TestCase):
         self.assertEqual(result["errorCode"], "invalidCommand")
         worker.assert_not_called()
         self.controller.action.assert_not_called()
+
+    def test_website_and_discord_reach_the_controller_and_take_no_arguments(self):
+        self.hello()
+        result, _ = self.command("openWebsite", {}, 1)
+        self.assertTrue(result["ok"])
+        self.controller.action.assert_called_once_with("open_website")
+        result, _ = self.command("openDiscord", {}, 2)
+        self.assertTrue(result["ok"])
+        self.controller.action.assert_called_with("open_discord")
+        result, _ = self.command("openDiscord", {"url": "https://example.com"}, 3)
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["errorCode"], "invalidCommand")
+        self.assertEqual(self.controller.action.call_count, 2)
+
+    def test_every_command_the_settings_pages_send_is_accepted(self):
+        # A mistyped command name compiles in C# and only fails when clicked.
+        ui = Path(host.__file__).resolve().parent.parent / "ui" / "HaloBattery.Settings"
+        sent = set()
+        for path in ui.glob("MainWindow*.cs"):
+            if path.stem.endswith("Verification"):
+                continue
+            text = path.read_text(encoding="utf-8")
+            sent |= set(re.findall(r'ActionCard\(p, "[^"]+", "[^"]+", "(\w+)"', text))
+            sent |= set(re.findall(r'ActionButton\("[^"]+", "(\w+)"', text))
+        self.assertLessEqual({"openWebsite", "openDiscord", "openProject", "openIssue"}, sent)
+        for name in sorted(sent):
+            with self.subTest(command=name):
+                self.manager._command(self.session, name, {})
 
     def test_stale_whats_new_worker_does_not_open_a_window(self):
         self.manager._session = host._Session("about", None)
@@ -628,7 +658,7 @@ class SettingsHostTests(unittest.TestCase):
 
     def test_hide_disposes_only_temporary_catalog_and_suppresses_old_replies(self):
         self.hello()
-        with patch("halo.iconify_host.IconCatalogJobs") as jobs_type:
+        with patch("halo.iconify_process.IconifyProcessJobs") as jobs_type:
             first = self.manager._ensure_icon_jobs(self.session)
             current = jobs_type.call_args.args[3]
             self.assertTrue(current())
@@ -749,6 +779,17 @@ class SettingsHostTests(unittest.TestCase):
                 self.assertTrue(state["labels"]["whatsnew.title"])
                 self.assertTrue(all(type(value) in (bool, int, str) for value in state["settings"].values()))
                 host.encode_message(state)
+
+    def test_polish_settings_uses_complete_localized_catalog(self):
+        self.controller.snapshot.return_value["cfg"]["language"] = "pl"
+        _, state = self.hello()
+        self.assertEqual(state["language"], "pl")
+        self.assertIn(dict(value="pl", label="Polski"), state["options"]["languages"])
+        self.assertEqual(state["labels"]["settings.title"], "Ustawienia")
+        self.assertEqual(state["labels"]["settings.website"], "Strona internetowa")
+        self.assertEqual(state["labels"]["icon.phone"], "Telefon")
+        self.assertEqual(state["labels"]["settings.open_failed"].count("{preferences}"), 1)
+        self.assertIn("Społeczność", state["labels"]["settings.discord"])
 
     def test_ready_callback_waits_for_first_visible_ack_and_runs_once(self):
         ready = Mock()

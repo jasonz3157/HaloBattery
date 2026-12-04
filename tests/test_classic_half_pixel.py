@@ -71,7 +71,9 @@ class ClassicHalfPixelTests(unittest.TestCase):
                     reference=image
                 expected=reference.copy()
                 if not online:
-                    expected.putalpha(expected.getchannel('A').point(lambda value:round(value*110/255)))
+                    grey = Image.new('RGBA', expected.size, (128,128,128))
+                    grey.putalpha(expected.getchannel('A'))
+                    expected = grey
                 self.assertEqual(image.tobytes(),expected.tobytes())
 
     def test_known_and_unknown_charging_keep_still_centre(self):
