@@ -6,6 +6,13 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.18.4] - 2026-12-04
+
+### Changed
+
+- Show battery levels above the low-battery threshold in the normal taskbar
+  colour instead of using a separate amber warning range.
+
 ## [1.18.3] - 2026-12-04
 
 ### Changed
