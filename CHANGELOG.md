@@ -6,6 +6,12 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.18.5] - 2026-12-07
+
+### Changed
+
+- Use Windows battery icon green (#107C10) for charging rings and animations.
+
 ## [1.18.4] - 2026-12-04
 
 ### Changed

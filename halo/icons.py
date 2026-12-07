@@ -25,7 +25,7 @@ SS = 4                      # supersampling for smooth edges
 S = SIZE * SS
 
 RED = (232, 17, 35)
-GREEN = (16, 196, 80)
+GREEN = (16, 124, 16)
 SLEEP_GRAY = (128, 128, 128)
 CLEAR = (0, 0, 0, 0)
 NEUTRAL_OPACITY = 230       # approximately 90%, like Windows' primary tray ink

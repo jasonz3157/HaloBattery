@@ -16,7 +16,7 @@ _THIN_BASELINE = {
     (0, False, True, False, 32, False): 'be1ec7d5671b708934ed0d0b54761b35211bf3063ed7d382edbd5719bb547efc',
     (10, False, True, False, 24, False): 'bc3f414bbfa0c9dc7c56fa99c3b441ab74db3fe8360b2c1f48b9d816368fe76e',
     (25, False, True, False, 40, True): 'd738abd0879697b1fd4f484da9f00936d49375e415de7bbef685345c7fc88a03',
-    (None, True, True, False, 32, False): '6fe6e10da74f9e8eac382f1975dccb368566588ae5ef10ee41a47ce8b5f30f0f',
+    (None, True, True, False, 32, False): 'a64a71d462b425362de3423f7d2c20fd511185d0d87cf85354f5054f4d626605',
     (None, False, True, True, 20, True): '38cc510f88029eeb83c7e4291d783272824695fb0865a3813b9ca8653546c0ea',
     (60, False, False, False, 64, False): 'acf35edb54f082bf9e7c8f42125211168d50a8659ce01f1312c12cb5ea421586',
 }
