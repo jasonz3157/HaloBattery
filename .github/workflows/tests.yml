@@ -47,7 +47,20 @@ jobs:
         run: dotnet build HaloBattery.sln --configuration Release --no-restore -warnaserror
 
       - name: Run full serialized .NET suite
-        run: dotnet test HaloBattery.sln --configuration Release --no-build --settings tests/native-accounting.runsettings
+        shell: pwsh
+        run: |
+          dotnet test HaloBattery.sln --configuration Release --no-build --settings tests/native-accounting.runsettings --logger trx --results-directory "$env:RUNNER_TEMP/test-results"
+          $code = $LASTEXITCODE
+          if ($code) {
+            foreach ($file in Get-ChildItem "$env:RUNNER_TEMP/test-results" -Filter *.trx) {
+              [xml]$results = Get-Content $file.FullName -Raw
+              foreach ($test in $results.TestRun.Results.UnitTestResult | Where-Object outcome -eq Failed) {
+                $message = "$($test.testName) $($test.Output.ErrorInfo.Message) $($test.Output.ErrorInfo.StackTrace)" -replace '[\r\n]+',' '
+                Write-Host "::error::$($message.Substring(0, [Math]::Min(1600, $message.Length)))"
+              }
+            }
+          }
+          exit $code
 
       # Compiles the production installer's folder guard, legacy-runtime guard and
       # [InstallDelete] entries into a no-uninstall/no-registry fixture setup and runs
