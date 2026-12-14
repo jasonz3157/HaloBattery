@@ -4,6 +4,21 @@ All notable changes to Halo Battery are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] - 2026-12-14
+
+### Fixed
+
+- Moving the mouse or pressing a key now prompts an early battery check for
+  visible sleeping devices that support input wake. The tray returns to its
+  normal colour when the receiver confirms the device is online.
+- Only providers with eligible sleepers are polled early. Repeated input is
+  limited to one extra check per provider every five seconds. Normal polling,
+  full-screen quiet mode and failure backoff are preserved.
+
+### Changed
+
+- Full release notes now link to this fork. The update source is unchanged.
+
 ## [2.0.0] - 2026-12-12
 
 ### Fork changes

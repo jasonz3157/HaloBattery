@@ -15,7 +15,7 @@ public sealed class Phase4VersionNativeBindingTests
     {
         var props = XDocument.Load(Path.Combine(Repo, "Directory.Build.props"));
         var version = Assert.Single(props.Descendants("HaloBatteryReleaseVersion")).Value;
-        Assert.Equal("2.0.0", version);
+        Assert.Equal("2.0.1", version);
         Assert.Equal(ApplicationVersion.Current, version);
         string trayRuntime = File.ReadAllText(Path.Combine(Repo, "src", "HaloBattery.Tray", "Shell", "TrayApplication.cs"));
         Assert.Contains("Version = HaloBattery.Core.Metadata.ApplicationVersion.Current", trayRuntime);
@@ -37,9 +37,9 @@ public sealed class Phase4VersionNativeBindingTests
     {
         string source = File.ReadAllText(Path.Combine(Repo, "ui", "HaloBattery.Settings", "UnifiedTrayHost.cs"));
         // Settings parity now binds to the same canonical metadata as the runtime,
-        // rather than duplicating a literal. The public About version remains2.0.0.
+        // rather than duplicating a literal. The public About version remains2.0.1.
         Assert.Contains("Version=HaloBattery.Core.Metadata.ApplicationVersion.Current,Language=language", source);
-        Assert.Equal("2.0.0", ApplicationVersion.Current);
+        Assert.Equal("2.0.1", ApplicationVersion.Current);
         Assert.DoesNotContain("2.0 migration", source);
     }
     [Fact]

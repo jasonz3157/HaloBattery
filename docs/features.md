@@ -14,6 +14,11 @@
 - **Green** (#107C10) indicates charging. A known battery level breathes in brightness until the device is fully charged, then the ring stays steady green; an unknown level uses a rotating green arc over a steady neutral ring. Turning animation off in Settings leaves the arc still.
 - **Grey pictogram** while asleep. The ring retains the last known level. That kept level is never shown as charging or fully charged. A device that is switched off leaves the tray and comes back when it is switched on.
 
+Moving the mouse or pressing a key triggers an early check for visible sleeping
+devices whose provider supports input wake. Each eligible provider can run at
+most one extra check every five seconds. Full-screen quiet mode suppresses these
+checks. Only a confirmed online reading restores the normal pictogram.
+
 The low battery notification fires once, and again only after the device has been charged.
 
 ## Reading failures
