@@ -11,7 +11,10 @@ public sealed record IconRenderOptions(int? Level, bool Charging = false, bool O
     int Size = 16, string Kind = "mouse", bool LightTaskbar = false, int LowThreshold = 20,
     bool Filled = false, bool Percentage = false, bool RingOnly = false, bool ClassicRing = false,
     bool ForceActive = false, double AnimationPhase = 0, string Brand = "default",
-    bool BrandColor = false, string? CustomSvg = null, bool FullyCharged = false);
+    bool BrandColor = false, string? CustomSvg = null, bool FullyCharged = false)
+{
+    internal bool RingActive => Level.HasValue || (Online && (Charging || ForceActive));
+}
 
 /// <summary>Owned tightly packed, top-down premultiplied BGRA, suitable for a 32-bit DIB.</summary>
 public sealed record RenderedIcon(int Size, byte[] BgraPremultiplied);
@@ -35,8 +38,8 @@ public sealed partial class IconRenderer : IDisposable
     public static double BreathLevel(double phase) => .12 + .88 * Math.Pow(.5 + .5 * Math.Cos(2 * Math.PI * phase), .7);
     public static int SizeForDpi(uint dpi) => dpi <= 96 ? 16 : dpi <= 120 ? 20 : dpi <= 144 ? 24 : 32;
     public static SKColor ArcColor(int? level, bool charging, int low, SKColor foreground) => charging
-        ? new(16, 196, 80) : level <= Math.Max(low, 10) ? new(232, 17, 35)
-        : level <= Math.Max(low, 10) + 10 ? new(255, 185, 0) : foreground;
+        ? new(16, 124, 16) : level <= Math.Max(low, 10) ? new(232, 17, 35)
+        : foreground;
 
     public SafeHIcon RenderHIcon(IconRenderOptions options) => SafeHIcon.Create(Render(options));
 
@@ -49,7 +52,8 @@ public sealed partial class IconRenderer : IDisposable
         if (o.Size is not (16 or 20 or 24 or 32)) throw new ArgumentOutOfRangeException(nameof(o.Size));
         if (o.Level is < 0 or > 100) throw new ArgumentOutOfRangeException(nameof(o.Level));
         if (!double.IsFinite(o.AnimationPhase)) throw new ArgumentOutOfRangeException(nameof(o.AnimationPhase));
-        bool active = o.Online && (o.Level.HasValue || o.Charging || o.ForceActive);
+        if (!o.Online && o.Charging) o = o with { Charging = false };
+        bool active = o.RingActive;
         byte alpha = active ? (byte)255 : (byte)110;
         SKColor fg = o.LightTaskbar ? SKColors.Black : SKColors.White;
         if (output?.Width != o.Size)
@@ -62,7 +66,7 @@ public sealed partial class IconRenderer : IDisposable
         var canvas = highCanvas!;
         canvas.Clear(SKColors.Transparent); canvas.Save(); canvas.Scale(4);
         bool number = !o.RingOnly && o.Percentage && o.Level.HasValue;
-        if (!number && !o.RingOnly && o.CustomSvg is not null) DrawSvg(canvas,o,fg.WithAlpha(NeutralAlpha(alpha)));
+        if (!number && !o.RingOnly && o.CustomSvg is not null) DrawSvg(canvas,o,(o.Online ? fg : SKColors.Gray).WithAlpha(NeutralAlpha(alpha)));
         canvas.Restore(); canvas.Flush();
         var target=outputCanvas!; target.Clear(SKColors.Transparent);
         byte[] ring = RenderPillowRing(o, active, fg);
@@ -188,7 +192,7 @@ public sealed partial class IconRenderer : IDisposable
                 var pixel = pixels[y * o.Size + x];
                 bool fullColor = colored && o.Brand is "xbox" or "playstation";
                 byte mask = fullColor ? pixel.Alpha : pixel.Red;
-                var color = fullColor ? pixel : colored ? new SKColor(230, 0, 18) : fg;
+                var color = !o.Online ? SKColors.Gray : fullColor ? pixel : colored ? new SKColor(230, 0, 18) : fg;
                 int opacity = colored ? alpha : NeutralAlpha(alpha);
                 StorePixel(bytes, y * o.Size + x, color, (byte)Math.Round(mask * opacity / 255d));
             }

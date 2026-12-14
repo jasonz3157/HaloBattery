@@ -14,7 +14,7 @@ public sealed partial class IconifyCatalogService
         var source=sources.GetValueOrDefault(candidate.Fingerprint)??CachedSource(candidate.Fingerprint)??throw new CatalogFailure("offline","Icon source is not cached.");
         if(IconifyJson.Hash(source)!=candidate.Fingerprint)throw new CatalogFailure("license_unverified","Cached source fingerprint mismatch.");
         int size=requestedSize is 16 or 20 or 24 or 32?requestedSize:80;
-        bool active=state.Online&&(state.Level.HasValue||state.Charging||state.ForceActive);
+        bool active=state.RingActive;
         string? builtin=Builtin(candidate.Id);
         var glyph=IconifySvgMaster.Gallery(Svg(source),size,state.LightTaskbar,active,state.ClassicRing,builtin);workSize=glyph.WorkSize;
         state=state with{Size=size,RingOnly=false,Percentage=false,Brand="default",BrandColor=false,CustomSvg=null};
@@ -33,7 +33,9 @@ public sealed partial class IconifyCatalogService
         {
             using var background=SKBitmap.Decode(ring);using var layer=SKBitmap.Decode(glyph.Png!);
             using var canvas=new SKCanvas(background);
-            canvas.DrawBitmap(layer,new SKRect(0,0,layer.Width,layer.Height),new SKSamplingOptions(SKFilterMode.Nearest));
+            using var tint = state.Online ? null : SKColorFilter.CreateBlendMode(SKColors.Gray, SKBlendMode.SrcIn);
+            using var paint = new SKPaint { ColorFilter = tint };
+            canvas.DrawBitmap(layer, 0, 0, paint);
             canvas.Flush();ring=Encode(background);
         }
         if(requestedSize==size)return ring;

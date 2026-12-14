@@ -41,9 +41,9 @@ public sealed partial class RenderingTests
     public void ColorThresholdsMatchPython()
     {
         Assert.Equal(new SKColor(232, 17, 35), IconRenderer.ArcColor(10, false, 0, SKColors.White));
-        Assert.Equal(new SKColor(255, 185, 0), IconRenderer.ArcColor(30, false, 20, SKColors.White));
+        Assert.Equal(SKColors.White, IconRenderer.ArcColor(30, false, 20, SKColors.White));
         Assert.Equal(SKColors.White, IconRenderer.ArcColor(31, false, 20, SKColors.White));
-        Assert.Equal(new SKColor(16, 196, 80), IconRenderer.ArcColor(null, true, 20, SKColors.White));
+        Assert.Equal(new SKColor(16, 124, 16), IconRenderer.ArcColor(null, true, 20, SKColors.White));
         Assert.Equal(1, IconRenderer.BreathLevel(0), 8);
         Assert.Equal(.12, IconRenderer.BreathLevel(.5), 8);
         Assert.Equal(IconRenderer.BreathLevel(.2), IconRenderer.BreathLevel(1.2), 8);

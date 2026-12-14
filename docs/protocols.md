@@ -2175,7 +2175,9 @@ are read, with size/structure limits and at most one retry for a concurrent upda
   `body[5].columns[4].items[0].tooltip` (Image) and
   `body[5].columns[6].items[0].tooltip` (Container). Both must agree on the
   complete `Battery <0..100>% remaining` phrase, optionally followed by
-  `, charging`. Other text, notification sections and media are not used.
+  `, charging`. The fork owner's Windows 11 cache (2026-11-27) also showed
+  ` - 已连接到你的电脑` with `电池电量剩余 <0..100>%` and optional `，正在充电`.
+  Both Chinese labels must agree on level and charging. Other text, notification sections and media are not used.
 - `LocalCache\DeviceMetadataStorage.json`: the selected name must uniquely
   match a linked Android/iOS entry's nested `Metadata.Metadata.DisplayName`.
   `Metadata.Id` is its per-device UUID; the outer `DeviceMetadatas` group key

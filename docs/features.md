@@ -10,9 +10,9 @@
 - **Ring thickness**: choose the current thin ring or the classic thicker ring on the Tray icons page. The same style applies to previews, charging animations and the no-device indicator.
 - **Display scaling**: tray artwork is rendered at the taskbar's physical icon size and refreshed when its DPI changes, keeping the thin ring and pictograms sharp.
 - **Colour**: follows the taskbar (white on a dark bar, black on a light one). With [MyDockFinder](https://store.steampowered.com/app/1787090/MyDockFinder/) running it follows its top menu bar instead. With a transparent taskbar (e.g. TranslucentTB) pick **Icon colour → White** or **Black**.
-- **Amber**: close to the alert threshold. **Red**: at or below it.
-- **Green**: charging. A known battery level breathes in brightness until the device is fully charged, then the ring stays steady green; an unknown level uses a rotating green arc over a steady neutral ring. Turning animation off in Settings leaves the arc still.
-- **Translucent**: the mouse is asleep and keeps its last level for 5 minutes. That kept level is never shown as charging or fully charged. A device that is switched off leaves the tray and comes back when it is switched on.
+- **Red** at or below the low threshold (minimum 10%). Higher levels use the taskbar theme.
+- **Green** (#107C10) indicates charging. A known battery level breathes in brightness until the device is fully charged, then the ring stays steady green; an unknown level uses a rotating green arc over a steady neutral ring. Turning animation off in Settings leaves the arc still.
+- **Grey pictogram** while asleep. The ring retains the last known level. That kept level is never shown as charging or fully charged. A device that is switched off leaves the tray and comes back when it is switched on.
 
 The low battery notification fires once, and again only after the device has been charged.
 
@@ -266,7 +266,7 @@ use-time estimates. See [source and verification limits](protocols.md#phone-link
 
 Ongoing updates depend on Phone Link's background synchronization. HaloBattery
 does not keep it alive or refresh it by opening its window. If Phone Link omits
-charging status, HaloBattery cannot reconstruct it from the battery percentage.
+charging status, the tooltip shows only the percentage. The Simplified Chinese cache can also report charging explicitly.
 
 ### Guarded device diagnostics
 

@@ -298,9 +298,7 @@ enable Bluetooth itself.
 Only the selected companion device has a battery value in this cache. A previously
 accepted value remains visible as **last reported** if the file stops changing,
 with connectivity and charging unconfirmed. A cold-start cache older than three
-hours cannot seed a percentage. Unknown layouts/languages, ambiguous identity or
-missing files are unavailable; the initial parser recognizes the observed English
-format only.
+hours cannot seed a percentage. English and Simplified Chinese headers support explicit charging. Other languages use the connected icon and percentage fallback. Ambiguous identity or missing files are unavailable.
 
 An earlier local Desktop build with this reader was checked on an S24+ over Wi-Fi
 with phone Bluetooth disabled: the percentage and phone glyph were confirmed in

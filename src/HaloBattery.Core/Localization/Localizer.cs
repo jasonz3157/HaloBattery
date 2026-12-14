@@ -314,7 +314,7 @@ public sealed class Localizer
         {
             text = Render("state.charging", text);
         }
-        else if (!s.ChargingKnown)
+        else if (!s.ChargingKnown && s.Source != "phone_link")
         {
             text = Render("state.charging_unknown", text);
         }

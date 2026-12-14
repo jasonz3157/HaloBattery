@@ -51,10 +51,18 @@ public sealed class SettingsPreviewRenderer : IDisposable
             if (customMasterPng is not null && customMasterPng.Length > 2 * 1024 * 1024)
                 throw new ArgumentException("Custom glyph exceeds its source budget.", nameof(customMasterPng));
             string? digest = customMasterPng is null ? null : Convert.ToHexString(SHA256.HashData(customMasterPng));
+            if (!options.Online && options.Charging) options = options with { Charging = false };
             var key = new FrameKey(options, transition, digest, customMode, builtinKind, rendererRevision);
             if (frames.TryGetValue(key, out var cached)) return cached;
-            bool active = options.Online && (options.Level.HasValue || options.Charging || options.ForceActive);
+            bool active = options.RingActive;
             byte[]? glyph = Glyph(options, active, customMasterPng, customMode, builtinKind, rendererRevision, digest);
+            if (!options.Online && glyph is not null && !(options.Percentage && options.Level.HasValue))
+            {
+                // Cached artwork is shared with live previews. Preserve its alpha mask.
+                glyph = (byte[])glyph.Clone();
+                for (int i = 0; i < glyph.Length; i += 4)
+                    glyph[i] = glyph[i + 1] = glyph[i + 2] = 128;
+            }
             string complete = Encode(RenderPixels(options, active, true, glyph));
             JsonElement? packet = null;
             if (transition)
@@ -87,9 +95,8 @@ public sealed class SettingsPreviewRenderer : IDisposable
     private static Ink ArcInk(IconRenderOptions o)
     {
         var foreground = o.LightTaskbar ? new Ink(0, 0, 0, 230) : new Ink(255, 255, 255, 230);
-        Ink color = o.Charging ? new(16, 196, 80, 255) : o.Level <= Math.Max(o.LowThreshold, 10)
-            ? new(232, 17, 35, 255) : o.Level <= Math.Max(o.LowThreshold, 10) + 10
-            ? new(255, 185, 0, 255) : foreground;
+        Ink color = o.Charging ? new(16, 124, 16, 255) : o.Level <= Math.Max(o.LowThreshold, 10)
+            ? new(232, 17, 35, 255) : foreground;
         // Metadata uses the same pulse even for an unknown-level charging frame.
         // A fully charged device keeps a steady green ring (#569).
         if (o.Charging && o.Online && !o.FullyCharged)
@@ -107,7 +114,7 @@ public sealed class SettingsPreviewRenderer : IDisposable
         Ink ink = ArcInk(o);
         // The unknown charging quarter arc has steady full opacity, independently
         // of the metadata's colour clock; only a known level breathes.
-        if (o.Charging && o.Level is null) ink = new(16, 196, 80, 255);
+        if (o.Charging && o.Level is null) ink = new(16, 124, 16, 255);
         var high = highRing!;
         for (int i = 0; i < mask.Length; i++)
         {
@@ -130,7 +137,6 @@ public sealed class SettingsPreviewRenderer : IDisposable
             string color = o.LightTaskbar ? "b" : "w";
             if (!active) color += "d";
             else if (o.Level <= Math.Max(o.LowThreshold, 10)) color = "r";
-            else if (o.Level <= Math.Max(o.LowThreshold, 10) + 10) color = "a";
             return Artwork($"n/{o.Level}/{color}");
         }
         if (png is not null && builtin is null)

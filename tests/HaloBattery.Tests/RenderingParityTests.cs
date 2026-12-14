@@ -12,12 +12,17 @@ public sealed class RenderingParityTests
     {
         using var renderer=new IconRenderer();
         using var document=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Here(),"RenderingReferences","reference.json")));
+        // Fork v1.18.5 (a708015), halo.icons.render, same inputs and premultiplied BGRA.
+        using var fork=JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Here(),"ForkRendering.json")));
         double worstDelta=0,worstCoverage=0;
         foreach(var reference in document.RootElement.EnumerateArray())
         {
             int size=reference.GetProperty("size").GetInt32();
             string kind=reference.GetProperty("kind").GetString()!;
-            byte[] expected=Convert.FromHexString(reference.GetProperty("bgra").GetString()!);
+            bool changed = reference.GetProperty("charging").GetBoolean() || !reference.GetProperty("online").GetBoolean();
+            var pixels = changed ? fork.RootElement.GetProperty("tray").GetProperty(reference.GetProperty("name").GetString()!)
+                : reference.GetProperty("bgra");
+            byte[] expected=Convert.FromHexString(pixels.GetString()!);
             byte[] actual=renderer.Render(new(reference.GetProperty("level").GetInt32(),
                 reference.GetProperty("charging").GetBoolean(),reference.GetProperty("online").GetBoolean(),size,
                 kind.Length==0?"mouse":kind,reference.GetProperty("light").GetBoolean(),RingOnly:kind.Length==0)).BgraPremultiplied;

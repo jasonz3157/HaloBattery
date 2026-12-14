@@ -49,9 +49,9 @@ public sealed class SettingsPreviewRegressionTests
             BrandColor: fixture.GetProperty("brandColor").GetBoolean());
         using var renderer = new SettingsPreviewRenderer();
         var packet = renderer.Render(options, true);
-        Assert.Equal(fixture.GetProperty("premul_sha256").GetString(), PixelHash(packet.Png));
+        Assert.Equal(ExpectedHash(fixture, "premul_sha256"), PixelHash(packet.Png));
         Assert.True(packet.Transition.HasValue);
-        Assert.Equal(fixture.GetProperty("background_premul_sha256").GetString(),
+        Assert.Equal(ExpectedHash(fixture, "background_premul_sha256"),
             PixelHash(packet.Transition.Value.GetProperty("background").GetString()!));
     }
 
@@ -204,8 +204,8 @@ public sealed class SettingsPreviewRegressionTests
                 ClassicRing: fixture.GetProperty("classic").GetBoolean(), Online: fixture.GetProperty("online").GetBoolean());
             var packet = renderer.Render(options, true, png, master.GetProperty("mode").GetString(),
                 rendererRevision: master.GetProperty("rendererRevision").GetString());
-            Assert.Equal(fixture.GetProperty("premul_sha256").GetString(), PixelHash(packet.Png));
-            Assert.Equal(fixture.GetProperty("background_premul_sha256").GetString(),
+            Assert.Equal(ExpectedHash(fixture, "premul_sha256"), PixelHash(packet.Png));
+            Assert.Equal(ExpectedHash(fixture, "background_premul_sha256"),
                 PixelHash(packet.Transition!.Value.GetProperty("background").GetString()!));
             Assert.InRange(renderer.CachedArtworkCount, 1, 4);
             Assert.InRange(renderer.CachedFrameCount, 1, 2);
@@ -255,6 +255,17 @@ public sealed class SettingsPreviewRegressionTests
         using var source = new MemoryStream(Convert.FromBase64String(CustomFixturesGzip));
         using var gzip = new GZipStream(source, CompressionMode.Decompress);
         return JsonDocument.Parse(gzip);
+    }
+
+    // Preserve upstream masters. Only changed frames use hashes from the fork's
+    // v1.18.5 halo.icons.render with the same inputs, including CustomGlyph.from_png.
+    private static string ExpectedHash(JsonElement fixture, string field,
+        [System.Runtime.CompilerServices.CallerFilePath] string source = "")
+    {
+        string original = fixture.GetProperty(field).GetString()!;
+        using var fork = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(Path.GetDirectoryName(source)!, "ForkRendering.json")));
+        return fork.RootElement.GetProperty("preview").TryGetProperty(field + ":" + original, out var hash)
+            ? hash.GetString()! : original;
     }
 
     private static string PixelHash(string png)

@@ -9,6 +9,26 @@ namespace HaloBattery.Tests;
 public sealed class PhoneLinkAnyLanguageTests
 {
     [Theory]
+    [InlineData("电池电量剩余 0%", 0, null)]
+    [InlineData("电池电量剩余 100%，正在充电", 100, true)]
+    [InlineData("电池电量剩余 101%", null, null)]
+    [InlineData("电池电量剩余 42%，未知", null, null)]
+    public void ChineseHeaderAndMatchingLabels(string label, int? level, bool? charging)
+    {
+        var card = PhoneLinkWaveOneFixtures.Card();
+        card["speak"] = "Tablet - 已连接到你的电脑";
+        var columns = card["body"]![5]!["columns"]!;
+        foreach (int i in new[] { 4, 6 }) columns[i]!["items"]![0]!["tooltip"] = label;
+        var snapshot = PhoneLinkWaveOneFixtures.Snapshot(card);
+        Assert.NotNull(PhoneLinkProvider.SelectedIdentity(snapshot.Card, snapshot.Metadata));
+        var result = PhoneLinkProvider.BatteryFromCard(snapshot.Card, english: false);
+        Assert.Equal(level, result?.Level);
+        Assert.Equal(charging, result?.Charging);
+        columns[6]!["items"]![0]!["tooltip"] = "电池电量剩余 51%";
+        Assert.Null(PhoneLinkProvider.BatteryFromCard(PhoneLinkWaveOneFixtures.Snapshot(card).Card, english: false));
+    }
+
+    [Theory]
     [InlineData("Akku 0 % verbleibend", 0)]
     [InlineData("Akku 100 % verbleibend", 100)]
     [InlineData("Akku 101 % verbleibend", null)]

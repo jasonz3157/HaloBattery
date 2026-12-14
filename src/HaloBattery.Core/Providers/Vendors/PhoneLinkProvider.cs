@@ -21,6 +21,8 @@ public sealed partial class PhoneLinkProvider(Func<PhoneLinkSnapshot?>? snapshot
     public const string Package = "Microsoft.YourPhone_8wekyb3d8bbwe";
     public static readonly string CardRelativePath = Path.Combine("LocalState", "StartMenu", "StartMenuCompanion.json");
     public static readonly string IdentityRelativePath = Path.Combine("LocalCache", "DeviceMetadataStorage.json");
+    // Observed on the fork owner's Windows 11 companion cache, 2026-11-27.
+    private const string ChineseSuffix = " - 已连接到你的电脑";
     private const string ConnectedSuffix = " - Connected to your PC";
     private readonly Func<PhoneLinkSnapshot?> reader = snapshotReader ?? (() => ReadSnapshot());
     private readonly IClock clock = clock ?? new SystemClock();
@@ -162,6 +164,7 @@ public sealed partial class PhoneLinkProvider(Func<PhoneLinkSnapshot?>? snapshot
         if (linked is null) return null;
         string name;
         if (IsEnglish(card)) name = speak![..^ConnectedSuffix.Length];
+        else if (speak!.EndsWith(ChineseSuffix, StringComparison.Ordinal)) name = speak[..^ChineseSuffix.Length];
         else
         {
             // f429396b: the words after " - " are translated; the name before it is the phone's
@@ -357,6 +360,9 @@ public sealed partial class PhoneLinkProvider(Func<PhoneLinkSnapshot?>? snapshot
     [GeneratedRegex("\\ABattery (?:(?<after>[0-9]{1,3})[ \u00a0\u202f]?[%\u066a]|[%\u066a][ \u00a0\u202f]?(?<before>[0-9]{1,3})) remaining(?:(?<charging>, charging)|, power saving)?\\z", RegexOptions.CultureInvariant)]
     private static partial Regex EnglishBattery();
 
+    [GeneratedRegex(@"\A电池电量剩余 (?<after>[0-9]{1,3})%(?<charging>，正在充电)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex ChineseBattery();
+
     public static (int Level, bool? Charging)? BatteryFromCard(JsonElement card, bool english = true)
     {
         var body = Get(card, "body");
@@ -364,7 +370,8 @@ public sealed partial class PhoneLinkProvider(Func<PhoneLinkSnapshot?>? snapshot
         var row = body[5];
         if (Text(Get(row, "type")) != "ColumnSet") return null;
         var columns = Get(row, "columns");
-        if (!english)
+        bool chinese = Text(Get(card, "speak"))?.EndsWith(ChineseSuffix, StringComparison.Ordinal) == true;
+        if (!english && !chinese)
         {
             try { return BatteryAnyLanguage(columns); }
             catch (Exception error) when (IsShapeError(error)) { return null; }
@@ -379,7 +386,7 @@ public sealed partial class PhoneLinkProvider(Func<PhoneLinkSnapshot?>? snapshot
             var item = items[0];
             string? label = Text(Get(item, "tooltip"));
             if (Text(Get(item, "type")) != type || !ValidText(label, 100)) return null;
-            var match = EnglishBattery().Match(label!);
+            var match = (chinese ? ChineseBattery() : EnglishBattery()).Match(label!);
             if (!match.Success) return null;
             string digits = match.Groups["after"].Success ? match.Groups["after"].Value : match.Groups["before"].Value;
             if (!int.TryParse(digits, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int level) || level > 100) return null;

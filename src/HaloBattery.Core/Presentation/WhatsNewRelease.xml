@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<WhatsNewRelease version="2.0.0" changelogSectionSha256="1e5f2b58971460ad1c91ed0fe9d1d371addb11c1953fa73824f8a7bbb09196f1">
+<WhatsNewRelease version="2.0.0" changelogSectionSha256="04d9a0010fd6147dc5803a80748ac56d4bdb5e8d1d3108ea80eb7f716da896b4">
   <Sections>
     <Section id="changed" headingKey="whatsnew.changed">
       <Item id="runtime" />

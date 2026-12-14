@@ -6,6 +6,13 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0] - 2026-12-12
 
+### Fork changes
+
+- Keep the last battery ring visible with a grey sleeping glyph. Use the taskbar
+  colour above the low threshold and Windows green (#107C10) while charging.
+- Read Simplified Chinese Phone Link headers and explicit charging labels.
+  Show only the percentage when Phone Link does not report charging.
+
 ### Changed
 
 - Rebuild Halo Battery in C# / .NET 10 with one self-contained x64 NativeAOT

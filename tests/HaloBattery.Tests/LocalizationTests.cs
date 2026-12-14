@@ -165,6 +165,7 @@ public sealed class LocalizationTests
         Assert.Equal("Headset: 50%, charging (last known value, device asleep)", text.Describe(s));
         Assert.Equal(text.Translate("state.poll_stale", parameters: new Dictionary<string, object?> { ["level"] = 50 }), text.DeviceState(s with { PollingStale = true, PollingPaused = true }));
         Assert.Equal("50%", text.DeviceState(s with { PollingPaused = true }));
+        Assert.Equal("50%", text.DeviceState(s with { Source = "phone_link", ChargingKnown = false, Online = true, Charging = false }));
         Assert.Equal("about half", text.DeviceState(s with { Approx = "about half" }));
         Assert.Equal("Phone: 50% (last reported by Phone Link)", text.Describe(s with { Name = "Phone", Source = "phone_link", UiMessage = "state.phone_link_last_reported", PollingStale = true }));
     }

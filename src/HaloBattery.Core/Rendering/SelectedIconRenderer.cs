@@ -39,7 +39,7 @@ public sealed class SelectedIconRenderer(IconRenderer baseRenderer) : IDisposabl
             }
             // Validate physical size and state through the existing renderer before any allocation.
             var ring = baseRenderer.Render(options with { RingOnly = true, Percentage = false, CustomSvg = null });
-            bool active = options.Online && (options.Level.HasValue || options.Charging || options.ForceActive);
+            bool active = options.RingActive;
             byte[] layer = Layer(glyph, options.Size, options.LightTaskbar, active, options.ClassicRing);
             var output = ring.BgraPremultiplied;
             for (int i = 0; i < output.Length; i += 4)
@@ -47,7 +47,7 @@ public sealed class SelectedIconRenderer(IconRenderer baseRenderer) : IDisposabl
                 int alpha = layer[i + 3];
                 if (alpha == 0) continue;
                 for (int c = 0; c < 4; c++)
-                    output[i + c] = (byte)Math.Min(255, layer[i + c] + (output[i + c] * (255 - alpha) + 127) / 255);
+                    output[i + c] = (byte)Math.Min(255, (options.Online || c == 3 ? layer[i + c] : (128 * alpha + 127) / 255) + (output[i + c] * (255 - alpha) + 127) / 255);
             }
             return ring;
         }
