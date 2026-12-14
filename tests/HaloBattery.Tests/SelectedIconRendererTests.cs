@@ -64,10 +64,14 @@ public sealed class SelectedIconRendererTests
         {
             int p = (y * 32 + x) * 4;
             darkAlpha += dark[p + 3]; offlineAlpha += offline[p + 3];
+            Assert.Equal(dark[p + 3], offline[p + 3]);
+            for (int c = 0; c < 3; c++)
+                Assert.Equal((byte)((128 * dark[p + 3] + 127) / 255), offline[p + c]);
             chromatic |= dark[p] != dark[p + 1] || dark[p + 1] != dark[p + 2];
             themeChanged |= !dark.AsSpan(p, 4).SequenceEqual(light.AsSpan(p, 4));
         }
-        Assert.True(darkAlpha > offlineAlpha);
+        Assert.True(darkAlpha > 0);
+        Assert.Equal(darkAlpha, offlineAlpha);
         Assert.Equal(name != "mono", chromatic);
         Assert.Equal(name != "color", themeChanged);
     }
