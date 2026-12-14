@@ -19,6 +19,7 @@ public sealed class ExperimentalPollingRefreshTests
     private sealed class FakeProvider(string name) : IDeviceProvider, IRefreshIntervalProvider
     {
         public int Calls;
+        public DeviceStatus Status = new(name + ":1", name, 50);
         public double? RefreshInterval { get; set; }
         public TaskCompletionSource<IReadOnlyList<DeviceStatus>>? Gate;
         public string Name => name;
@@ -26,12 +27,92 @@ public sealed class ExperimentalPollingRefreshTests
         public Task<IReadOnlyList<DeviceStatus>> PollAsync(CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref Calls);
-            return Gate?.Task ?? Task.FromResult<IReadOnlyList<DeviceStatus>>([new(name + ":1", name, 50)]);
+            return Gate?.Task ?? Task.FromResult<IReadOnlyList<DeviceStatus>>([Status]);
         }
     }
     // The ordinary interval is long, as in the app, so only the refresh can poll again.
     private static PollingCoordinator Runtime(Time time, params FakeProvider[] providers) =>
         new(providers.Select(p => new PollRegistration(p, TimeSpan.FromSeconds(600))), time);
+
+    [Fact]
+    public async Task InputWakesOnlyVisibleOptedInSleepersAndCoalescesMovement()
+    {
+        var time = new Time();
+        var mouse = new FakeProvider("mouse");
+        mouse.Status = mouse.Status with { Online = false, WakeOnInput = true };
+        var other = new FakeProvider("other");
+        other.Status = other.Status with { Online = false, WakeOnInput = true };
+        using var runtime = Runtime(time, mouse, other);
+        string[] shown = [mouse.Status.Key];
+        await runtime.PollOnceAsync();
+        runtime.ObserveInput(uint.MaxValue, shown);
+        runtime.ObserveInput(uint.MaxValue, shown);
+        await runtime.PollOnceAsync();
+        Assert.Equal(1, mouse.Calls);
+        runtime.ObserveInput(0, shown); // Windows tick wrapped
+        await runtime.PollOnceAsync();
+        Assert.Equal(2, mouse.Calls);
+        time.Advance(4.9);
+        runtime.ObserveInput(1, shown);
+        await runtime.PollOnceAsync();
+        Assert.Equal(2, mouse.Calls);
+        mouse.Status = mouse.Status with { Online = true };
+        time.Advance(.1);
+        runtime.ObserveInput(1, shown);
+        var snapshot = await runtime.PollOnceAsync();
+        Assert.True(snapshot.Statuses.Single(s => s.Key == mouse.Status.Key).Online);
+        time.Advance(10);
+        runtime.ObserveInput(2, shown);
+        await runtime.PollOnceAsync();
+        Assert.Equal(3, mouse.Calls);
+        Assert.Equal(1, other.Calls);
+    }
+
+    [Fact]
+    public async Task InputRespectsQuietPauseDisableMissingTicksAndFailureBackoff()
+    {
+        var time = new Time();
+        var mouse = new FakeProvider("mouse");
+        mouse.Status = mouse.Status with { Online = false, WakeOnInput = true };
+        using var runtime = Runtime(time, mouse);
+        string[] shown = [mouse.Status.Key];
+        async Task Sample(uint? tick)
+        {
+            runtime.ObserveInput(tick, shown);
+            await runtime.PollOnceAsync();
+        }
+        await Sample(1);
+        runtime.SetRefreshEnabled(false);
+        await Sample(2);
+        runtime.SetRefreshEnabled(true);
+        await Sample(2);
+        await Sample(null);
+        await Sample(4);
+        Assert.Equal(1, mouse.Calls);
+        mouse.Status = mouse.Status with { PollingPaused = true };
+        await Sample(5);
+        time.Advance(6);
+        await Sample(6);
+        Assert.Equal(2, mouse.Calls);
+        mouse.Status = mouse.Status with { PollingPaused = false, WakeOnInput = false };
+        runtime.RequestRefresh();
+        await Sample(7);
+        await Sample(8);
+        Assert.Equal(3, mouse.Calls);
+        mouse.Gate = new();
+        mouse.Gate.SetException(new IOException("read failed"));
+        runtime.RequestRefresh();
+        await Sample(9);
+        await Sample(10);
+        runtime.SetProviderEnabled("mouse", false);
+        time.Advance(60);
+        await Sample(11);
+        Assert.Equal(4, mouse.Calls);
+    }
+
+    [Fact]
+    public void WindowsProvidesAnInputTimestamp() =>
+        Assert.NotNull(HaloBattery.Tray.Shell.TrayApplication.LastInputTick());
 
     [Fact]
     public async Task TargetedRefreshPollsOnlyOptedInProvider()

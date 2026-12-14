@@ -319,6 +319,21 @@ public sealed partial class TrayApplication : IDisposable
         var interval=TimeSpan.FromSeconds(1);
         if(TickInterval!=interval){TickInterval=interval;TickIntervalChanged?.Invoke(interval);}
     }
+    // Published by the tray thread. The polling thread never reads mutable UI state.
+    private volatile string[] visibleSleepers = [];
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct LastInputInfo { public uint Size, Tick; }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", ExactSpelling = true)]
+    private static extern int GetLastInputInfo(ref LastInputInfo info);
+
+    internal static uint? LastInputTick()
+    {
+        var info = new LastInputInfo { Size = (uint)System.Runtime.InteropServices.Marshal.SizeOf<LastInputInfo>() };
+        return GetLastInputInfo(ref info) != 0 ? info.Tick : null;
+    }
+
     private async Task PollLoopAsync()
     {
         double lastQuietPoll = double.NegativeInfinity;
@@ -331,6 +346,7 @@ public sealed partial class TrayApplication : IDisposable
                 // #604: a game going full screen stops the receiver refresh polls at once,
                 // not at the next scheduled poll (halo_battery.pyw configure(refresh=...)).
                 polling.SetRefreshEnabled(!quiet);
+                polling.ObserveInput(LastInputTick(), visibleSleepers);
                 if (!quiet || refresh || uptime.Elapsed.TotalSeconds - lastQuietPoll >= 300)
                 {
                     _ = PumpOnceAsync(); // Per-slot leases bound concurrency; one slow provider never delays admission for peers.
@@ -393,6 +409,8 @@ public sealed partial class TrayApplication : IDisposable
             if (preferences.RetainMissing(key) && StatusEnabled(statuses[key], snapshot)) statuses[key] = statuses[key] with { Online = false, Charging = false, PollingStale = false };
             else statuses.Remove(key);
         }
+        visibleSleepers = statuses.Values.Where(s => !s.Online && s.WakeOnInput && !s.PollingPaused && !s.PollingStale)
+            .Select(s => s.Key).ToArray();
         Draw();
         animation.RetainStates(animatedStates.Values);
         foreach (var status in freshStatuses)

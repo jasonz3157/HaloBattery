@@ -40,6 +40,8 @@ public sealed class PollingCoordinator : IDisposable
         // halo/polling.py _Slot.refresh_interval/refresh_due (#604): optional targeted refresh.
         public double? RefreshInterval;
         public double RefreshDue;
+        public double NextInputWake;
+        public bool InputPending;
     }
     private sealed class BackgroundSession(CancellationTokenSource cancellation, long epoch, long admissionVersion)
     {
@@ -216,7 +218,8 @@ public sealed class PollingCoordinator : IDisposable
                 if (!slot.Enabled) continue;
                 if (force && slot.Failures == 0 && slot.Background is { Accepting: true } && slot.Registration.Provider is IBackgroundDeviceProvider active)
                     SignalRefresh(active);
-                if (slot.Operation is not null || (Now < slot.Due && !RefreshDueLocked(slot) && (!force || slot.Failures > 0))) continue;
+                bool inputWake = slot.InputPending && _refreshEnabled && slot.Failures == 0 && Now >= slot.NextInputWake;
+                if (slot.Operation is not null || (Now < slot.Due && !inputWake && !RefreshDueLocked(slot) && (!force || slot.Failures > 0))) continue;
                 if (_slots.Any(other => !ReferenceEquals(other, slot) && other.Operation is not null &&
                     (SameReceiver(slot, other) || Conflict(slot.Registration.Provider.Name, other.Registration.Provider.Name)))) continue;
                 bool watch = slot.Registration.Provider is IBackgroundDeviceProvider && slot.Failures < 3;
@@ -224,6 +227,8 @@ public sealed class PollingCoordinator : IDisposable
                 // including timed-out native calls, without queuing work behind a stuck call.
                 // The next pump admits deferred slots; their deadlines start on admission.
                 if (!watch && _slots.Count(other => other.Operation is not null && other.Background is null) >= _maxConcurrentReaders) continue;
+                if (inputWake) slot.NextInputWake = Now + 5;
+                slot.InputPending = false;
                 slot.Cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
                 if (watch && slot.Registration.Provider is IBackgroundDeviceProvider background)
                 {
@@ -531,7 +536,7 @@ public sealed class PollingCoordinator : IDisposable
             {
                 matched++;
                 if(slot.Enabled==enabled)continue;
-                slot.Enabled=enabled;slot.AdmissionVersion++;slot.Due=0;slot.Failures=0;slot.Error=null;
+                slot.Enabled=enabled;slot.InputPending=false;slot.AdmissionVersion++;slot.Due=0;slot.Failures=0;slot.Error=null;
                 if(slot.Background is { } session)
                 {
                     session.Accepting=false;session.FirstPublication.TrySetResult();session.Activity.TrySetResult();
@@ -560,11 +565,34 @@ public sealed class PollingCoordinator : IDisposable
         if (interval < TimeSpan.FromSeconds(5) || interval > TimeSpan.FromHours(1)) throw new ArgumentOutOfRangeException(nameof(interval));
         lock (_gate) foreach (var slot in _slots) slot.Registration = slot.Registration with { Interval = interval };
     }
+    private uint? lastInput;
+
+    // Only the Windows session's last input tick is compared. It can wrap around.
+    // A single movement during cooldown is enough to retry when the gap expires.
+    public void ObserveInput(uint? tick, IReadOnlyList<string> visibleSleepers)
+    {
+        lock (_gate)
+        {
+            bool changed = lastInput.HasValue && tick.HasValue && lastInput != tick;
+            lastInput = tick;
+            if (_disposed) return;
+            bool enabled = !_suspended && _refreshEnabled && tick.HasValue && visibleSleepers.Count > 0;
+            foreach (var slot in _slots)
+            {
+                if (!slot.InputPending && !changed) continue;
+                slot.InputPending = enabled && slot.Enabled && slot.Failures == 0 && slot.Operation is null &&
+                    slot.Due > Now && slot.Statuses.Any(s => s.WakeOnInput && !s.Online &&
+                        !s.PollingPaused && !s.PollingStale && visibleSleepers.Contains(s.Key));
+            }
+        }
+    }
+
     public void RequestRefresh()
     {
         lock (_gate) foreach (Slot slot in _slots) if (slot.Enabled)
         {
             slot.Due = 0;
+            slot.InputPending = false;
             slot.Failures = 0; // Explicit refresh/hotplug resets retry delay, not cached health.
             if (slot.Background is { Accepting: true } && slot.Registration.Provider is IBackgroundDeviceProvider background)
                 SignalRefresh(background);
