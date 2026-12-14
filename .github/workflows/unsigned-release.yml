@@ -139,7 +139,7 @@ jobs:
           ./tools/release_notes.ps1 -Version $env:RELEASE_VERSION -OutputPath release-assets/release_notes.md
           @"
 
-          **Unsigned fork release.** The application and installer have not been code-signed through SignPath. GitHub artifact attestations, when enabled, establish provenance and do not replace code signing.
+          **Unsigned release - awaiting SignPath Foundation production signing.** The application and installer have not been code-signed through SignPath. GitHub artifact attestations, when enabled, establish provenance and do not replace code signing.
 
           Source commit: $env:SOURCE_SHA. Update channel: stable.
 

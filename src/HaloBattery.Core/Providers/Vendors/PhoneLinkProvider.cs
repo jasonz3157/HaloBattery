@@ -371,6 +371,19 @@ public sealed partial class PhoneLinkProvider(Func<PhoneLinkSnapshot?>? snapshot
         if (Text(Get(row, "type")) != "ColumnSet") return null;
         var columns = Get(row, "columns");
         bool chinese = Text(Get(card, "speak"))?.EndsWith(ChineseSuffix, StringComparison.Ordinal) == true;
+        // The same header also occurs with the shorter "电池剩余" format.
+        // Keep upstream's icon and three-way percentage checks for those cards.
+        if (chinese)
+        {
+            try
+            {
+                string? Label(int i) => Text(Get(Index(Key(Index(columns, i), "items"), 0), "tooltip"));
+                if (Label(4)?.StartsWith("电池电量剩余", StringComparison.Ordinal) != true &&
+                    Label(6)?.StartsWith("电池电量剩余", StringComparison.Ordinal) != true)
+                    return ConnectedIcon(card) ? BatteryAnyLanguage(columns) : null;
+            }
+            catch (Exception error) when (IsShapeError(error)) { return null; }
+        }
         if (!english && !chinese)
         {
             try { return BatteryAnyLanguage(columns); }
