@@ -39,11 +39,11 @@ Support project via &nbsp;<a href="https://ko-fi.com/halobattery"><picture><sour
   <img src="docs/readme/devices-light.svg" alt="Mouse at 100%, charging keyboard at 65%, headset at 25%, and controller at 10%" width="100%">
 </picture>
 
-- **Read the ring.** With a 20% alert threshold, 20% or less is red. Above 20%, the ring follows the tray theme: white on a dark taskbar, black on a light one. With charging animation enabled, a known level pulses green. If the device reports charging without a percentage, a green arc rotates.
+- **Read the ring.** With a 20% alert threshold, 21–30% is amber and 20% or less is red. Above 30%, the ring follows the tray theme. With charging animation enabled, a known level pulses green. If the device reports charging without a percentage, a green arc rotates.
 - **Read the device directly.** Halo Battery checks a 2.4 GHz receiver, a USB cable or Windows Bluetooth. You can close the vendor’s software.
 - **Set up each device.** Choose when each device needs attention. By default, alerts wait while a full-screen game is open.
 
-The app supports 11 interface languages. It uses the Windows display language on first launch. You can change it in Settings.
+The app supports 12 interface languages. It uses the Windows display language on first launch. You can change it in Settings.
 
 ## Device settings
 
@@ -62,11 +62,13 @@ Choose the stable release above, then pick a file under **Assets**. To try upcom
 | Package | Getting started |
 | --- | --- |
 | `HaloBattery-<version>-setup.exe` | Recommended. Run the installer for your Windows account. It adds a Start menu entry and needs no administrator rights. |
-| `HaloBattery-<version>.zip` | Extract the entire archive to its own folder. Keep `_internal` beside `HaloBattery.exe`, then launch the executable. |
+| `HaloBattery-<version>.zip` | Extract the entire archive to its own folder and launch `HaloBattery.exe`. Keep all bundled DLLs, resources and folders together. |
+
+Version 2.x is written in C# and compiled with NativeAOT. Packages contain one self-contained x64 `HaloBattery.exe`; Python and an external .NET Runtime are not required. The native process monitors devices and draws the tray interface. WinUI 3 Settings opens on demand in a child process from that same executable and unloads after it is closed and idle.
 
 To verify your download, compare its SHA-256 hash with the entry in `SHA256SUMS.txt` from the same release.
 
-<a href="docs/features.md"><img src="docs/readme/links/features.svg" align="middle" alt="Features and settings"></a> · <a href="docs/features.md#portable-mode"><img src="docs/readme/links/portable.svg" align="middle" alt="Portable mode"></a> · <a href="docs/features.md#run-from-source"><img src="docs/readme/links/source.svg" align="middle" alt="Run from source"></a>
+<a href="docs/features.md"><img src="docs/readme/links/features.svg" align="middle" alt="Features and settings"></a> · <a href="docs/features.md#portable-mode"><img src="docs/readme/links/portable.svg" align="middle" alt="Portable mode"></a> · <a href="docs/building.md"><img src="docs/readme/links/source.svg" align="middle" alt="Build from source"></a>
 
 ## Supported devices
 
@@ -96,7 +98,7 @@ The report contains Bluetooth MAC addresses and device serial numbers. You can r
 2. Wake the mouse up by moving it.
 3. If the battery level still does not appear and the device uses a USB receiver, unplug the receiver and plug it back in.
 4. Choose **Diagnostics** from the tray menu and send the report as <a href="#add-your-device"><img src="docs/readme/links/add-device.svg" align="middle" alt="Add your device"></a> tells you.
-5. **"python312.dll was not found"**, or **Start with Windows** says the app runs from a temporary folder: the app was started straight from the ZIP, or only `HaloBattery.exe` was copied out of it. Extract the whole ZIP to a folder of its own and run `HaloBattery.exe` from there.
+5. If Windows reports a missing DLL or resource, or **Start with Windows** says the app runs from a temporary folder, extract the whole ZIP to a folder of its own. Run `HaloBattery.exe` from there and keep all bundled files together.
 
 Settings, the log and the diagnostics report live in `%APPDATA%\HaloBattery` (in the app's own folder in <a href="docs/features.md#portable-mode"><img src="docs/readme/links/portable-inline.svg" align="middle" alt="portable mode"></a>). The `data folder:` line near the top of the diagnostics report shows the active folder.
 
@@ -110,6 +112,12 @@ Settings, the log and the diagnostics report live in `%APPDATA%\HaloBattery` (in
 
 Device protocols come from OpenRazer, HeadsetControl, Solaar, rivalcfg, G-Helper and other open projects, and from captures and test runs sent by the community. **<a href="docs/credits.md"><img src="docs/readme/links/credits.svg" align="middle" alt="Full credits →"></a>**
 
-MIT licensed, see <a href="LICENSE"><img src="docs/readme/links/license.svg" align="middle" alt="LICENSE"></a>. <a href="docs/code-signing.md"><img src="docs/readme/links/signing.svg" align="middle" alt="Code-signing policy"></a>.
+## License
+
+Starting with **v2.0.0**, HaloBattery project code is licensed under **GNU GPLv3 only (`GPL-3.0-only`)**, see <a href="LICENSE"><img src="docs/readme/links/license.svg" align="middle" alt="LICENSE"></a>, with the [Section 7 additional permission](LICENSE-EXCEPTION.txt) for combining with Svg.Custom, Windows App SDK and WebView2 under their applicable terms. Previously published releases **v1.18.0 and earlier remain MIT licensed**; their original notice is preserved in [the legacy MIT license](docs/licenses/HaloBattery-legacy-MIT.txt).
+
+Contributions use the same GPL-3.0-only terms and additional permission; no contributor license agreement or copyright assignment is required. Third-party code, fonts, icons and runtime components retain their own licenses and attribution requirements. See [Credits](docs/credits.md) and the bundled license notices.
+
+<a href="docs/code-signing.md"><img src="docs/readme/links/signing.svg" align="middle" alt="Code-signing policy"></a>.
 
 <a href="docs/privacy.md"><img src="docs/readme/links/privacy.svg" align="middle" alt="Privacy"></a>
