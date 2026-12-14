@@ -35,7 +35,7 @@ public sealed partial class IconifyCatalogService
             using var canvas=new SKCanvas(background);
             using var tint = state.Online ? null : SKColorFilter.CreateBlendMode(SKColors.Gray, SKBlendMode.SrcIn);
             using var paint = new SKPaint { ColorFilter = tint };
-            canvas.DrawBitmap(layer, 0, 0, paint);
+            canvas.DrawBitmap(layer, new SKRect(0, 0, layer.Width, layer.Height), new SKSamplingOptions(SKFilterMode.Nearest), paint);
             canvas.Flush();ring=Encode(background);
         }
         if(requestedSize==size)return ring;
