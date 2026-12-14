@@ -17,7 +17,7 @@ public sealed record WhatsNewStartupPlan(bool ShouldShow, bool ShouldSave, strin
 /// <summary>Version-bound bundled release notes and the startup-version policy. No external I/O.</summary>
 public static class WhatsNewContent
 {
-    public static string NotesUrl => "https://github.com/HeyOkay/HaloBattery/releases/tag/v" + ApplicationVersion.Current;
+    public static string NotesUrl => "https://github.com/jasonz3157/HaloBattery/releases/tag/v" + ApplicationVersion.Current;
 
     public static WhatsNewPayload Build(string version, string language, string fromVersion = "")
     {

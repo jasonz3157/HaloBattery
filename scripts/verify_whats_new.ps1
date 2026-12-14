@@ -117,7 +117,7 @@ foreach ($locale in $root.SelectNodes('Locales/Locale')) {
 if (!$languages.SetEquals($catalogs.Keys)) { throw 'Manifest locales do not exactly match registered catalogs.' }
 [pscustomobject]@{
     Version = $canonical
-    NotesUrl = "https://github.com/HeyOkay/HaloBattery/releases/tag/v$canonical"
+    NotesUrl = "https://github.com/jasonz3157/HaloBattery/releases/tag/v$canonical"
     Languages = @($languages | Sort-Object)
     Sections = @($sectionIds)
     ItemCount = $itemIds.Count

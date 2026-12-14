@@ -343,14 +343,14 @@
       "halobattery.host": {
         "type": "Project",
         "dependencies": {
-          "HaloBattery.Core": "[2.0.0, )",
-          "HaloBattery.Tray": "[2.0.0, )"
+          "HaloBattery.Core": "[2.0.1, )",
+          "HaloBattery.Tray": "[2.0.1, )"
         }
       },
       "halobattery.tray": {
         "type": "Project",
         "dependencies": {
-          "HaloBattery.Core": "[2.0.0, )",
+          "HaloBattery.Core": "[2.0.1, )",
           "Microsoft.Win32.SystemEvents": "[10.0.15, )"
         }
       }

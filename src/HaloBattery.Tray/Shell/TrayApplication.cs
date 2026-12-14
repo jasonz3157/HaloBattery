@@ -58,15 +58,18 @@ public sealed record TrayOptions(bool Demo, string? ProfileDirectory = null, int
     }
 }
 
-internal sealed class DemoProvider : IDeviceProvider
+internal sealed class DemoProvider(bool simulateSleep = false) : IDeviceProvider
 {
+    private bool sleeping = simulateSleep;
     public string Name => "demo";
     public IReadOnlyList<string> Diagnostics => ["Synthetic: no native devices opened."];
     public Task<IReadOnlyList<DeviceStatus>> PollAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        bool asleep = sleeping;
+        sleeping = false;
         return Task.FromResult<IReadOnlyList<DeviceStatus>>([
-            new("demo:mouse", "Demo mouse", 72, Kind: "mouse"),
+            new("demo:mouse", "Demo mouse", 72, Online: !asleep, Kind: "mouse", WakeOnInput: asleep, Asleep: asleep),
             new("demo:headset", "Demo headset", 8, Kind: "headset"),
             new("demo:keyboard", "Demo keyboard", 46, Charging: true, Kind: "keyboard"),
         ]);
@@ -249,7 +252,9 @@ public sealed partial class TrayApplication : IDisposable
             catch (Exception error) { Log(error); }
         });
         var interval = TimeSpan.FromSeconds(Integer("interval", ConfigStore.DefaultPollIntervalSeconds));
-        if (options.Demo) registrations.Add(new(new DemoProvider(), TimeSpan.FromSeconds(60)));
+        inputWakeSmoke = options.Demo && options.ReportPath is not null &&
+            Environment.GetEnvironmentVariable("HALOBATTERY_INPUT_WAKE_SMOKE") == "1";
+        if (options.Demo) registrations.Add(new(new DemoProvider(inputWakeSmoke), TimeSpan.FromSeconds(60)));
         else
         {
             foreach (var provider in ProviderRegistry.Create(new()
@@ -297,7 +302,8 @@ public sealed partial class TrayApplication : IDisposable
         RefreshVisuals(); // If Explorer is not ready yet, the existing Tick retries.
         try { lifecycle.Start(); diagnosticsLifecycleRunning = true; } catch (Exception error) { Log(error); }
         themeMonitor.Start();
-        if (options.Demo) _ = PumpOnceAsync(); // Populate Settings once; synthetic values do not change in idle.
+        if (inputWakeSmoke) _ = PollLoopAsync();
+        else if (options.Demo) _ = PumpOnceAsync(); // Populate Settings once; synthetic values do not change in idle.
         else { updateService?.StartScheduler(); _ = PollLoopAsync(); }
     }
     private static int SupportedPixels(int size) => size <= 16 ? 16 : size <= 20 ? 20 : size <= 24 ? 24 : 32;
@@ -321,6 +327,8 @@ public sealed partial class TrayApplication : IDisposable
     }
     // Published by the tray thread. The polling thread never reads mutable UI state.
     private volatile string[] visibleSleepers = [];
+    private readonly bool inputWakeSmoke;
+    private bool smokeSawSleep, smokeSawRecovery;
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct LastInputInfo { public uint Size, Tick; }
@@ -346,7 +354,11 @@ public sealed partial class TrayApplication : IDisposable
                 // #604: a game going full screen stops the receiver refresh polls at once,
                 // not at the next scheduled poll (halo_battery.pyw configure(refresh=...)).
                 polling.SetRefreshEnabled(!quiet);
-                polling.ObserveInput(LastInputTick(), visibleSleepers);
+                var sleepers = visibleSleepers;
+                uint? tick = LastInputTick();
+                // The isolated demo uses one synthetic input change after the sleeping icon appears.
+                if (inputWakeSmoke && tick.HasValue) tick = sleepers.Length == 0 ? 0u : 1u;
+                polling.ObserveInput(tick, sleepers);
                 if (!quiet || refresh || uptime.Elapsed.TotalSeconds - lastQuietPoll >= 300)
                 {
                     _ = PumpOnceAsync(); // Per-slot leases bound concurrency; one slow provider never delays admission for peers.
@@ -412,6 +424,11 @@ public sealed partial class TrayApplication : IDisposable
         visibleSleepers = statuses.Values.Where(s => !s.Online && s.WakeOnInput && !s.PollingPaused && !s.PollingStale)
             .Select(s => s.Key).ToArray();
         Draw();
+        if (inputWakeSmoke && rendered.TryGetValue("demo:mouse", out var mouse))
+        {
+            if (!mouse.Icon.Online) smokeSawSleep = true;
+            else if (smokeSawSleep) smokeSawRecovery = true;
+        }
         animation.RetainStates(animatedStates.Values);
         foreach (var status in freshStatuses)
         {
@@ -699,7 +716,7 @@ public sealed partial class TrayApplication : IDisposable
         {
             using var process = Process.GetCurrentProcess();
             var report = new TraySmokeReport(icons.RegisteredCount, icons.SuccessfulUpdates, pixels,
-                uptime.Elapsed.TotalSeconds, process.WorkingSet64, process.PrivateMemorySize64, process.HandleCount, smokeErrors.ToArray());
+                uptime.Elapsed.TotalSeconds, process.WorkingSet64, process.PrivateMemorySize64, process.HandleCount, smokeErrors.ToArray(), smokeSawRecovery);
             Directory.CreateDirectory(Path.GetDirectoryName(options.ReportPath)!);
             File.WriteAllText(options.ReportPath, JsonSerializer.Serialize(report, TraySmokeJsonContext.Default.TraySmokeReport), new UTF8Encoding(false));
         }
@@ -714,6 +731,6 @@ public sealed partial class TrayApplication : IDisposable
 }
 
 internal sealed record TraySmokeReport(int RegisteredIcons, long SuccessfulUpdates, int Pixels, double ElapsedSeconds,
-    long WorkingSetBytes, long PrivateBytes, int Handles, string[] Errors);
+    long WorkingSetBytes, long PrivateBytes, int Handles, string[] Errors, bool InputWakeRecovered);
 [JsonSerializable(typeof(TraySmokeReport))]
 internal partial class TraySmokeJsonContext : JsonSerializerContext;
