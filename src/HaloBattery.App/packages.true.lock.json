@@ -297,22 +297,22 @@
       "halobattery.host": {
         "type": "Project",
         "dependencies": {
-          "HaloBattery.Core": "[2.0.0, )",
-          "HaloBattery.Tray": "[2.0.0, )"
+          "HaloBattery.Core": "[2.0.1, )",
+          "HaloBattery.Tray": "[2.0.1, )"
         }
       },
       "halobattery.tray": {
         "type": "Project",
         "dependencies": {
-          "HaloBattery.Core": "[2.0.0, )",
+          "HaloBattery.Core": "[2.0.1, )",
           "Microsoft.Win32.SystemEvents": "[10.0.15, )"
         }
       },
       "HaloBattery.UI": {
         "type": "Project",
         "dependencies": {
-          "HaloBattery.Core": "[2.0.0, )",
-          "HaloBattery.Tray": "[2.0.0, )",
+          "HaloBattery.Core": "[2.0.1, )",
+          "HaloBattery.Tray": "[2.0.1, )",
           "Microsoft.WindowsAppSDK.InteractiveExperiences": "[2.1.9, 2.1.9]",
           "Microsoft.WindowsAppSDK.Runtime": "[2.5.1, 2.5.1]",
           "Microsoft.WindowsAppSDK.WinUI": "[2.3.9, 2.3.9]"
