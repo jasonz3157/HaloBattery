@@ -137,7 +137,12 @@ back, while the ring fades, slides and scales through native Composition animati
   percentage is unavailable, charging animation and estimated time left.
   The remaining-time estimate appears in the tooltip after at least 30 minutes
   of use and a 3% drop. Only time awake and on battery counts; history is saved
-  in `%APPDATA%\HaloBattery\history.json`. The preview uses the actual
+  in `%APPDATA%\HaloBattery\history.json`. The estimate also weighs the last
+  24 hours of measured discharge from `day-history.json`, including stretches
+  at the same percentage. The chart shows 8 hours of history and projects
+  16 hours ahead using the observed share of time awake. Missing intervals
+  count as neither use nor sleep. Without recent observations the chart
+  assumes continuous use. The preview uses the actual
   tray icon renderer and current device state at 80 × 80 pixels (500% of a
   16 × 16 icon), including per-device artwork choices.
 - **Notifications**: the default low-battery threshold, fully charged alerts,

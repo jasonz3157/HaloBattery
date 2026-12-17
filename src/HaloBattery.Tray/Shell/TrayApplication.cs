@@ -147,7 +147,7 @@ public sealed partial class TrayApplication : IDisposable
         if (FindTrayDevice(key) is not { } status) return null;
         double now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()/1000d;
         return DayModelBuilder.Build(status with { Kind = DevicePresentationKind.Automatic(status) },DisplayName(status),dayHistory.TimelineSnapshot(key,now),
-            options.Demo ? 22*3600 : history.SecondsLeft(key,status.Level),Language,light);
+            options.Demo && !inputWakeSmoke ? 22*3600 : history.SecondsLeft(key,status.Level),Language,light);
     }
     public void RenameDevice(string key,string name)
     {
@@ -218,10 +218,13 @@ public sealed partial class TrayApplication : IDisposable
         preferences = new(config);
         pollingSettings.Configure(config);
         selectedIcons = new(renderer,paths.DataDirectory,Path.Combine(AppContext.BaseDirectory,"Assets","IconifyRegistry"));
-        history = new(options.Demo ? null : paths.HistoryPath, canWrite: () => !options.Demo && !disposed);
-        if (!options.Demo) history.Load();
         dayHistory=new(options.Demo?null:paths.DayHistoryPath,canWrite:()=>!options.Demo&&!disposed);
+        history = new(options.Demo ? null : paths.HistoryPath, canWrite: () => !options.Demo && !disposed, recent: dayHistory);
+        if (!options.Demo) history.Load();
+        inputWakeSmoke = options.Demo && options.ReportPath is not null &&
+            Environment.GetEnvironmentVariable("HALOBATTERY_INPUT_WAKE_SMOKE") == "1";
         if(!options.Demo)dayHistory.Load(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()/1000d);
+        else if (inputWakeSmoke) SeedForecastSmoke();
         else {
             double now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()/1000d;
             foreach(var device in new DemoProvider().PollAsync().GetAwaiter().GetResult())
@@ -252,8 +255,6 @@ public sealed partial class TrayApplication : IDisposable
             catch (Exception error) { Log(error); }
         });
         var interval = TimeSpan.FromSeconds(Integer("interval", ConfigStore.DefaultPollIntervalSeconds));
-        inputWakeSmoke = options.Demo && options.ReportPath is not null &&
-            Environment.GetEnvironmentVariable("HALOBATTERY_INPUT_WAKE_SMOKE") == "1";
         if (options.Demo) registrations.Add(new(new DemoProvider(inputWakeSmoke), TimeSpan.FromSeconds(60)));
         else
         {
@@ -329,6 +330,21 @@ public sealed partial class TrayApplication : IDisposable
     private volatile string[] visibleSleepers = [];
     private readonly bool inputWakeSmoke;
     private bool smokeSawSleep, smokeSawRecovery;
+    private void SeedForecastSmoke()
+    {
+        // Installed demo only. Older discharge, then four hours asleep and
+        // four hours awake at 72%. Exercise the real estimator after wake.
+        const string key = "demo:mouse";
+        double now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d;
+        for (int i = 36; i >= 0; i--)
+            history.Record(key, 72 + i / 3, false, true, now - 86400 - i * 600);
+        for (int i = 48; i >= 0; i--)
+        {
+            bool asleep = i > 24;
+            dayHistory.Record(key, 72, false, !asleep, now - i * 600, asleep: asleep);
+            history.Record(key, 72, false, !asleep, now - i * 600);
+        }
+    }
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct LastInputInfo { public uint Size, Tick; }
@@ -716,7 +732,8 @@ public sealed partial class TrayApplication : IDisposable
         {
             using var process = Process.GetCurrentProcess();
             var report = new TraySmokeReport(icons.RegisteredCount, icons.SuccessfulUpdates, pixels,
-                uptime.Elapsed.TotalSeconds, process.WorkingSet64, process.PrivateMemorySize64, process.HandleCount, smokeErrors.ToArray(), smokeSawRecovery);
+                uptime.Elapsed.TotalSeconds, process.WorkingSet64, process.PrivateMemorySize64, process.HandleCount, smokeErrors.ToArray(), smokeSawRecovery,
+                inputWakeSmoke ? DayCard("demo:mouse", false)?.ForecastEndLevel : null);
             Directory.CreateDirectory(Path.GetDirectoryName(options.ReportPath)!);
             File.WriteAllText(options.ReportPath, JsonSerializer.Serialize(report, TraySmokeJsonContext.Default.TraySmokeReport), new UTF8Encoding(false));
         }
@@ -731,6 +748,6 @@ public sealed partial class TrayApplication : IDisposable
 }
 
 internal sealed record TraySmokeReport(int RegisteredIcons, long SuccessfulUpdates, int Pixels, double ElapsedSeconds,
-    long WorkingSetBytes, long PrivateBytes, int Handles, string[] Errors, bool InputWakeRecovered);
+    long WorkingSetBytes, long PrivateBytes, int Handles, string[] Errors, bool InputWakeRecovered, double? ForecastEndLevel);
 [JsonSerializable(typeof(TraySmokeReport))]
 internal partial class TraySmokeJsonContext : JsonSerializerContext;
