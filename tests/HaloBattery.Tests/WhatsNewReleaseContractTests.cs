@@ -91,8 +91,8 @@ public sealed class WhatsNewReleaseContractTests
     }
 
     [Theory]
-    [InlineData("2.0.1", true)]
-    [InlineData("2.0.2", false)]
+    [InlineData("2.0.2", true)]
+    [InlineData("2.0.3", false)]
     [InlineData("2.1.0", false)]
     public async Task OrdinaryBuildGateRejectsAVersionBumpWithoutNewNotes(string version, bool success)
     {

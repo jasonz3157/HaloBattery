@@ -1,100 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
-<WhatsNewRelease version="2.0.1" changelogSectionSha256="e839bf873763284f008bf2c17187e087fc711f24be7baf1ca4e28d6a053a790f">
+<WhatsNewRelease version="2.0.2" changelogSectionSha256="04e0b40ba133236803bed0f432686ee6718636be7e3c6a7d3de631e77c56fab9">
   <Sections>
     <Section id="changed" headingKey="whatsnew.changed">
-      <Item id="input" />
-      <Item id="scope" />
-      <Item id="quiet" />
+      <Item id="recent" />
+      <Item id="activity" />
+      <Item id="hours" />
     </Section>
     <Section id="fixed" headingKey="whatsnew.fixed">
-      <Item id="wake" />
-      <Item id="retry" />
+      <Item id="plateau" />
+      <Item id="gaps" />
     </Section>
   </Sections>
   <Locales>
-    <Locale code="en" version="2.0.1">
-      <Item id="input">Windows input triggers a check for supported sleeping devices.</Item>
-      <Item id="scope">Only providers with visible sleeping devices are checked early.</Item>
-      <Item id="quiet">Full-screen quiet mode still suppresses extra checks.</Item>
-      <Item id="wake">The mouse icon can return to normal before the next scheduled poll.</Item>
-      <Item id="retry">Movement during the five-second cooldown queues one retry.</Item>
+    <Locale code="en" version="2.0.2">
+      <Item id="recent">The forecast gives more weight to the last 24 hours.</Item>
+      <Item id="activity">The chart accounts for time asleep or offline.</Item>
+      <Item id="hours">Remaining hours still refer to active use.</Item>
+      <Item id="plateau">Long periods at one battery level slow the projected drain.</Item>
+      <Item id="gaps">Gaps between readings no longer imply continuous use in the recent trend.</Item>
     </Locale>
-    <Locale code="de" version="2.0.1">
-      <Item id="input">Eine Eingabe in Windows löst eine Prüfung unterstützter Geräte im Ruhezustand aus.</Item>
-      <Item id="scope">Nur Quellen sichtbarer schlafender Geräte werden früher abgefragt.</Item>
-      <Item id="quiet">Im Vollbild-Ruhemodus entfallen zusätzliche Abfragen.</Item>
-      <Item id="wake">Das Maussymbol kann schon vor der nächsten Abfrage wieder normal erscheinen.</Item>
-      <Item id="retry">Bewegungen während der fünf Sekunden Wartezeit lösen einen weiteren Versuch aus.</Item>
+    <Locale code="de" version="2.0.2">
+      <Item id="recent">Die letzten 24 Stunden zählen bei der Prognose stärker.</Item>
+      <Item id="activity">Die Grafik berücksichtigt Ruhezeiten und Offlinezeiten.</Item>
+      <Item id="hours">Die Restlaufzeit bezieht sich weiter auf die aktive Nutzung.</Item>
+      <Item id="plateau">Ein lange unveränderter Ladestand senkt den geschätzten Verbrauch.</Item>
+      <Item id="gaps">Messlücken zählen im aktuellen Trend nicht als Nutzungszeit.</Item>
     </Locale>
-    <Locale code="es" version="2.0.1">
-      <Item id="input">La actividad en Windows activa la consulta de dispositivos compatibles en reposo.</Item>
-      <Item id="scope">Solo se consultan antes las fuentes con dispositivos visibles en reposo.</Item>
-      <Item id="quiet">El modo silencioso a pantalla completa evita consultas adicionales.</Item>
-      <Item id="wake">El icono del ratón puede volver a la normalidad antes de la siguiente consulta.</Item>
-      <Item id="retry">El movimiento durante los cinco segundos de espera programa un reintento.</Item>
+    <Locale code="es" version="2.0.2">
+      <Item id="recent">Las últimas 24 horas tienen más peso en la previsión.</Item>
+      <Item id="activity">El gráfico tiene en cuenta el tiempo en reposo o sin conexión.</Item>
+      <Item id="hours">Las horas restantes siguen indicando el tiempo de uso activo.</Item>
+      <Item id="plateau">Un nivel estable durante horas reduce el consumo previsto.</Item>
+      <Item id="gaps">Los periodos sin datos se excluyen de la tendencia reciente.</Item>
     </Locale>
-    <Locale code="fr" version="2.0.1">
-      <Item id="input">Une saisie dans Windows déclenche la vérification des appareils compatibles en veille.</Item>
-      <Item id="scope">Seules les sources des appareils visibles en veille sont interrogées plus tôt.</Item>
-      <Item id="quiet">Le mode silencieux en plein écran bloque les vérifications supplémentaires.</Item>
-      <Item id="wake">L’icône de la souris peut revenir à la normale avant la prochaine vérification.</Item>
-      <Item id="retry">Un mouvement pendant les cinq secondes d’attente programme un nouvel essai.</Item>
+    <Locale code="fr" version="2.0.2">
+      <Item id="recent">Les dernières 24 heures pèsent davantage dans les prévisions.</Item>
+      <Item id="activity">Le graphique tient compte des périodes de veille ou hors ligne.</Item>
+      <Item id="hours">L’autonomie restante correspond toujours à une utilisation active.</Item>
+      <Item id="plateau">Un niveau stable pendant plusieurs heures réduit la décharge prévue.</Item>
+      <Item id="gaps">Les périodes sans relevés sont exclues de la tendance récente.</Item>
     </Locale>
-    <Locale code="ja" version="2.0.1">
-      <Item id="input">Windows で入力すると、対応するスリープ中のデバイスを確認します。</Item>
-      <Item id="scope">表示中でスリープしているデバイスの取得元だけを早めに確認します。</Item>
-      <Item id="quiet">全画面の静音モードでは追加の確認を行いません。</Item>
-      <Item id="wake">次の定期確認を待たずにマウスのアイコンが通常表示に戻ります。</Item>
-      <Item id="retry">5 秒の待機中に操作すると、再確認を 1 回予約します。</Item>
+    <Locale code="ja" version="2.0.2">
+      <Item id="recent">直近24時間の記録を重視して予測します。</Item>
+      <Item id="activity">グラフにスリープ中やオフラインの時間を反映します。</Item>
+      <Item id="hours">残り時間は引き続き実際に使用できる時間を示します。</Item>
+      <Item id="plateau">電池残量が長時間変わらない場合、予測される消費量が減ります。</Item>
+      <Item id="gaps">記録のない時間は最近の消費傾向の計算から除外します。</Item>
     </Locale>
-    <Locale code="kk" version="2.0.1">
-      <Item id="input">Windows жүйесінде әрекет жасалса, ұйқыдағы қолдау көрсетілетін құрылғылар тексеріледі.</Item>
-      <Item id="scope">Тек көрініп тұрған ұйқыдағы құрылғылардың дереккөздері ертерек тексеріледі.</Item>
-      <Item id="quiet">Толық экрандағы тыныш режим қосымша тексерулерді тоқтатады.</Item>
-      <Item id="wake">Тінтуір белгішесі келесі тексеруге дейін қалыпты күйіне орала алады.</Item>
-      <Item id="retry">Бес секунд күткенде тінтуір қозғалса, бір қайталау жоспарланады.</Item>
+    <Locale code="kk" version="2.0.2">
+      <Item id="recent">Болжамда соңғы 24 сағаттағы деректерге көбірек мән беріледі.</Item>
+      <Item id="activity">График ұйқы режимі мен желіден тыс уақытты ескереді.</Item>
+      <Item id="hours">Қалған уақыт әлі де белсенді пайдалану сағаттарын көрсетеді.</Item>
+      <Item id="plateau">Заряд деңгейі ұзақ уақыт өзгермесе, болжамды шығын азаяды.</Item>
+      <Item id="gaps">Деректер жоқ кезеңдер соңғы шығынды есептеуге кірмейді.</Item>
     </Locale>
-    <Locale code="pl" version="2.0.1">
-      <Item id="input">Aktywność w Windows wywołuje sprawdzenie obsługiwanych urządzeń w uśpieniu.</Item>
-      <Item id="scope">Wcześniej odpytywane są tylko źródła widocznych uśpionych urządzeń.</Item>
-      <Item id="quiet">Tryb cichy na pełnym ekranie blokuje dodatkowe odczyty.</Item>
-      <Item id="wake">Ikona myszy może wrócić do normy przed kolejnym odczytem.</Item>
-      <Item id="retry">Ruch w ciągu pięciu sekund oczekiwania planuje jedną ponowną próbę.</Item>
+    <Locale code="pl" version="2.0.2">
+      <Item id="recent">Odczyty z ostatnich 24 godzin mają większy wpływ na prognozę.</Item>
+      <Item id="activity">Wykres uwzględnia okresy uśpienia i braku połączenia.</Item>
+      <Item id="hours">Pozostały czas nadal oznacza godziny aktywnego użytkowania.</Item>
+      <Item id="plateau">Długo utrzymujący się poziom baterii obniża prognozowane zużycie.</Item>
+      <Item id="gaps">Okresy bez odczytów nie wpływają na ostatni trend.</Item>
     </Locale>
-    <Locale code="pt" version="2.0.1">
-      <Item id="input">A atividade no Windows inicia a verificação de dispositivos compatíveis em repouso.</Item>
-      <Item id="scope">Só as fontes de dispositivos visíveis em repouso são consultadas antes da hora.</Item>
-      <Item id="quiet">O modo silencioso em tela cheia bloqueia consultas extras.</Item>
-      <Item id="wake">O ícone do mouse pode voltar ao normal antes da próxima consulta.</Item>
-      <Item id="retry">Mover o mouse durante os cinco segundos de espera agenda uma nova tentativa.</Item>
+    <Locale code="pt" version="2.0.2">
+      <Item id="recent">As últimas 24 horas têm mais peso na previsão.</Item>
+      <Item id="activity">O gráfico considera os períodos em repouso ou sem conexão.</Item>
+      <Item id="hours">As horas restantes continuam a indicar o tempo de uso ativo.</Item>
+      <Item id="plateau">Um nível estável por várias horas reduz o consumo previsto.</Item>
+      <Item id="gaps">Intervalos sem leituras ficam fora do cálculo da tendência recente.</Item>
     </Locale>
-    <Locale code="ru" version="2.0.1">
-      <Item id="input">Ввод в Windows запускает проверку поддерживаемых спящих устройств.</Item>
-      <Item id="scope">Раньше срока опрашиваются только источники видимых спящих устройств.</Item>
-      <Item id="quiet">Тихий режим в полноэкранных приложениях блокирует дополнительные опросы.</Item>
-      <Item id="wake">Значок мыши может вернуться к обычному виду до следующего опроса.</Item>
-      <Item id="retry">Движение во время пятисекундной паузы ставит в очередь одну повторную проверку.</Item>
+    <Locale code="ru" version="2.0.2">
+      <Item id="recent">Данные за последние 24 часа сильнее влияют на прогноз.</Item>
+      <Item id="activity">График учитывает время сна и отсутствия связи.</Item>
+      <Item id="hours">Оставшееся время по-прежнему указано в часах активной работы.</Item>
+      <Item id="plateau">Если заряд долго не меняется, оценка расхода снижается.</Item>
+      <Item id="gaps">Периоды без показаний исключены из расчёта недавнего расхода.</Item>
     </Locale>
-    <Locale code="uk" version="2.0.1">
-      <Item id="input">Введення у Windows запускає перевірку підтримуваних пристроїв у режимі сну.</Item>
-      <Item id="scope">Раніше опитуються лише джерела видимих пристроїв у режимі сну.</Item>
-      <Item id="quiet">Тихий режим у повноекранних програмах блокує додаткові перевірки.</Item>
-      <Item id="wake">Значок миші може повернутися до звичного вигляду до наступного опитування.</Item>
-      <Item id="retry">Рух під час п’ятисекундної паузи планує одну повторну перевірку.</Item>
+    <Locale code="uk" version="2.0.2">
+      <Item id="recent">Дані за останні 24 години більше впливають на прогноз.</Item>
+      <Item id="activity">Графік враховує час сну та відсутності зв’язку.</Item>
+      <Item id="hours">Залишок часу й надалі вказано в годинах активної роботи.</Item>
+      <Item id="plateau">Якщо заряд довго не змінюється, оцінка споживання знижується.</Item>
+      <Item id="gaps">Періоди без показників виключено з розрахунку недавніх витрат.</Item>
     </Locale>
-    <Locale code="zh-CN" version="2.0.1">
-      <Item id="input">移动鼠标或按键时，自动检查支持输入唤醒的休眠设备。</Item>
-      <Item id="scope">只提前查询托盘中有休眠设备的读取模块。</Item>
-      <Item id="quiet">全屏静默模式下暂停额外查询。</Item>
-      <Item id="wake">鼠标确认在线后，图标可在下次定时刷新前恢复正常。</Item>
-      <Item id="retry">在 5 秒冷却期内移动鼠标，仍会在冷却结束后重试一次。</Item>
+    <Locale code="zh-CN" version="2.0.2">
+      <Item id="recent">预测时优先参考最近 24 小时的耗电记录。</Item>
+      <Item id="activity">图表会考虑设备休眠和离线的时间。</Item>
+      <Item id="hours">剩余时长仍表示设备还能实际使用多久。</Item>
+      <Item id="plateau">电量长时间不变时，预计耗电速度会放缓。</Item>
+      <Item id="gaps">缺少读数的时段不参与近期耗电计算。</Item>
     </Locale>
-    <Locale code="zh-TW" version="2.0.1">
-      <Item id="input">移動滑鼠或按鍵時，自動檢查支援輸入喚醒的休眠裝置。</Item>
-      <Item id="scope">只提前查詢系統匣中有休眠裝置的讀取模組。</Item>
-      <Item id="quiet">全螢幕靜音模式下暫停額外查詢。</Item>
-      <Item id="wake">確認滑鼠連線後，圖示可在下次定時更新前恢復正常。</Item>
-      <Item id="retry">在 5 秒冷卻期間移動滑鼠，仍會在冷卻結束後重試一次。</Item>
+    <Locale code="zh-TW" version="2.0.2">
+      <Item id="recent">預測時優先參考最近 24 小時的耗電紀錄。</Item>
+      <Item id="activity">圖表會考慮裝置休眠和離線的時間。</Item>
+      <Item id="hours">剩餘時間仍表示裝置還能實際使用多久。</Item>
+      <Item id="plateau">電量長時間不變時，預估耗電速度會放緩。</Item>
+      <Item id="gaps">缺少讀數的時段不計入近期耗電量。</Item>
     </Locale>
   </Locales>
 </WhatsNewRelease>
