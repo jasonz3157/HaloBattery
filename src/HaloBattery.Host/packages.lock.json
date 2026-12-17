@@ -230,7 +230,7 @@
       "halobattery.tray": {
         "type": "Project",
         "dependencies": {
-          "HaloBattery.Core": "[2.0.1, )",
+          "HaloBattery.Core": "[2.0.2, )",
           "Microsoft.Win32.SystemEvents": "[10.0.15, )"
         }
       }

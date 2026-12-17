@@ -1,7 +1,7 @@
 {
   "day.battery_level": "Battery level",
   "day.charging": "Charging",
-  "day.continuous_use": "The chart estimate assumes continuous use.",
+  "day.recent_usage": "The chart uses recent battery drain and time awake.",
   "day.estimate": "Estimate",
   "day.full": "Fully charged",
   "day.info_body": "Actual battery time may vary depending on your usage patterns.",

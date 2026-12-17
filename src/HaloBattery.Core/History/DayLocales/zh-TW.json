@@ -1,7 +1,7 @@
 {
   "day.battery_level": "電量",
   "day.charging": "充電中",
-  "day.continuous_use": "圖表預測假設裝置持續使用。",
+  "day.recent_usage": "圖表根據近期耗電速度和裝置使用時間預測。",
   "day.estimate": "預測",
   "day.full": "已充滿",
   "day.info_body": "實際電池續航時間可能因使用方式而異。",

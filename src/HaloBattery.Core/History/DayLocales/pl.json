@@ -1,7 +1,7 @@
 {
   "day.battery_level": "Poziom baterii",
   "day.charging": "Ładowanie",
-  "day.continuous_use": "Prognoza na wykresie zakłada ciągłe użytkowanie.",
+  "day.recent_usage": "Wykres uwzględnia ostatnie zużycie energii i czas aktywności.",
   "day.estimate": "Prognoza",
   "day.full": "W pełni naładowane",
   "day.info_body": "Rzeczywisty czas pracy na baterii może się różnić w zależności od sposobu użytkowania.",

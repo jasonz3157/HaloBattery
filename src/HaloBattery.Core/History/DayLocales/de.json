@@ -1,7 +1,7 @@
 {
   "day.battery_level": "Akkustand",
   "day.charging": "Lädt",
-  "day.continuous_use": "Die Schätzung im Diagramm geht von durchgehender Nutzung aus.",
+  "day.recent_usage": "Die Grafik berücksichtigt den jüngsten Verbrauch und die Nutzungszeit.",
   "day.estimate": "Schätzung",
   "day.full": "Vollständig geladen",
   "day.info_body": "Die tatsächliche Akkulaufzeit kann je nach Nutzung abweichen.",

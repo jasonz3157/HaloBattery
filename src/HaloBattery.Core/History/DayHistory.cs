@@ -10,9 +10,10 @@ public sealed record DayBin(double? Level = null, double Coverage = 0, double? C
 public sealed record DaySnapshot(double Start, double End, double Now, DayBin[] Bins)
 {
     public bool RollingTimeline { get; init; }
+    public double ActiveFraction { get; init; } = 1;
 }
 
-/// <summary>Port of local halo/day_history.py: wall-clock coverage, independent of active-use ETA.</summary>
+/// <summary>Wall-clock coverage for the chart and recent discharge observations.</summary>
 public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
 {
     public const double MaxGap = 600, Retention = 172800, SaveEvery = 300;
@@ -39,8 +40,16 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
             string key = devices.MinBy(p => p.Value[^1].End).Key; devices.Remove(key); live.Remove(key);
         }
     }
-    public void Observe(DeviceStatus status, double now, bool asleep = false) => Record(status.Key, status.Level, status.Charging,
-        status.Online && !status.PollingStale && !status.PollingPaused, now, status.ChargingKnown, asleep, status.IsCoarseReading);
+    public void Observe(DeviceStatus status, double now, bool asleep = false)
+    {
+        if (status.PollingStale || status.PollingPaused)
+        {
+            Record(status.Key, null, false, false, now, chargingKnown: false);
+            return;
+        }
+        Record(status.Key, status.Level, status.Charging || status.Full, status.Online, now,
+            status.ChargingKnown, asleep || status.Asleep, status.IsCoarseReading);
+    }
     public void Record(string key, int? level, bool charging, bool online, double now, bool chargingKnown = true, bool asleep = false, bool coarse = false)
     {
         if (string.IsNullOrEmpty(key) || key.Length > 512 || !Timestamp(now)) return;
@@ -72,6 +81,71 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
             Dirty |= changed; return changed;
         }
     }
+    // Measure elapsed coverage, not poll counts. A plateau contributes all its
+    // observed time even though the on-disk history stores only one segment.
+    private readonly record struct Usage(double WeightedSeconds, double WeightedDrop, double ActiveFraction);
+    private static Usage RecentUsage(IReadOnlyList<Segment> rows, double now)
+    {
+        const double day = 86400, hour = 3600;
+        double start = now - day, active = 0, idle = 0, seconds = 0, drop = 0;
+        double Weight(double time) => 1 - .75 * ((now - time) / day);
+        double lastEnd = -1;
+        int? low = null;
+        foreach (var row in rows)
+        {
+            if (row.End <= start || row.Start > now) continue;
+            double a = Math.Max(start, row.Start), b = Math.Min(now, row.End);
+            if ((row.Flags & (Known | Charging)) == (Known | Charging))
+            {
+                seconds = drop = 0;
+                low = null;
+                lastEnd = -1;
+                continue;
+            }
+            if ((row.Flags & (Online | Asleep)) != Online || row.Level < 0 ||
+                (row.Flags & (Known | Coarse | Charging)) != Known)
+            {
+                if ((row.Flags & Asleep) != 0 || ((row.Flags & Online) == 0 && row.Level >= 0))
+                    idle += b - a;
+                lastEnd = -1;
+                continue;
+            }
+            if (low is int previous && row.Level >= previous + BatteryHistory.ResetRise)
+            {
+                seconds = drop = 0;
+                low = null;
+            }
+            // A drop across a gap cannot be attributed to time we observed.
+            // Ignore small upward jitter until the level falls below the low.
+            if (lastEnd != a || low is null) low = row.Level;
+            if (row.Level < low.Value)
+            {
+                drop += (low.Value - row.Level) * Weight(a);
+                low = row.Level;
+            }
+            active += b - a;
+            seconds += (b - a) * Weight((a + b) / 2);
+            lastEnd = b;
+        }
+        // Start with one hour of activity so a brief sleep cannot dominate.
+        return new(seconds, drop, (active + hour) / (active + idle + hour));
+    }
+
+    internal double BlendRate(string key, double now, double cycleRate)
+    {
+        lock (gate)
+        {
+            if (!Timestamp(now) || !devices.TryGetValue(key, out var rows)) return cycleRate;
+            var usage = RecentUsage(rows, now);
+            if (usage.WeightedSeconds < BatteryHistory.MinSpan) return cycleRate;
+            // Give the established discharge rate two hours of weight. Bound
+            // the correction for quantized levels and sudden reporting steps.
+            const double prior = 2 * 3600;
+            double blended = (cycleRate * prior + usage.WeightedDrop) / (prior + usage.WeightedSeconds);
+            return Math.Clamp(blended, cycleRate * .25, cycleRate * 3);
+        }
+    }
+
     internal static DateTimeOffset Instant(double seconds) => DateTimeOffset.UnixEpoch.AddSeconds(seconds);
     public DaySnapshot Snapshot(string key, double now, TimeZoneInfo? timezone = null)
     {
@@ -148,7 +222,7 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
         }
         for (int i = 0; i < 48; i++) if (duration[i] > 0) bins[i] = bins[i] with
             { Level = weighted[i] / duration[i], Coverage = duration[i], ChargingFraction = bins[i].ChargingKnown ? charged[i] / duration[i] : null };
-        return new(start, end, now, bins) { RollingTimeline = true };
+        return new(start, end, now, bins) { RollingTimeline = true, ActiveFraction = RecentUsage(rows, now).ActiveFraction };
     }
     public void Load(double now)
     {

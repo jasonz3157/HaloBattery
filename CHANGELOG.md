@@ -4,6 +4,20 @@ All notable changes to Halo Battery are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] - 2026-12-17
+
+### Changed
+
+- Remaining active use now combines the discharge trend since charging with
+  readings from the last 24 hours. Recent readings carry more weight.
+- The 16-hour chart accounts for observed sleep and offline time. The
+  remaining-time label still counts hours of active use.
+
+### Fixed
+
+- Long stretches at the same battery percentage now count for their full
+  observed duration. Gaps in readings do not add idle time or recent drain.
+
 ## [2.0.1] - 2026-12-14
 
 ### Fixed

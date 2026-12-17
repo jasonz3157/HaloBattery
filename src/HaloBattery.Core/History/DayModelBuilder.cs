@@ -14,7 +14,7 @@ public sealed record BatteryDayData(string Key, string Name, string Kind, int? L
     public DayAxisTick[] TimeTicks { get; init; } = [];
 }
 
-/// <summary>Actual local day_model.py presentation and conditional continuous-use projection.</summary>
+/// <summary>Remaining active use and a wall-clock projection of the battery level.</summary>
 public static class DayModelBuilder
 {
     private static readonly Lazy<Localizer> Text = new(() =>
@@ -37,7 +37,8 @@ public static class DayModelBuilder
         string Tr(string key) => localizer.Translate("day." + key, language);
         int? level = status.Level is >= 0 and <= 100 ? status.Level : null;
         bool coarse = status.IsCoarseReading;
-        bool stale = !status.Online || asleep || status.PollingStale || status.PollingPaused;
+        bool stale = !status.Online || asleep || status.Asleep || status.PollingStale || status.PollingPaused;
+        full |= status.Full;
         bool trusted = level.HasValue && !stale && status.Approx.Length == 0 && !coarse;
         if (status.Approx.Length > 0 && !coarse) level = null;
         string power = Tr(stale ? "offline" : full && status.ChargingKnown ? "full" : !status.ChargingKnown ? "power_unknown" : status.Charging ? "charging" : "on_battery");
@@ -52,25 +53,27 @@ public static class DayModelBuilder
             : current.HasValue ? Math.Floor(current.Value.TimeOfDay.TotalSeconds) / 86400 : 0;
         var bins = snapshot.Bins.Length == 48 ? snapshot.Bins.Select(c => c with { }).ToArray() : Enumerable.Range(0, 48).Select(_ => new DayBin()).ToArray();
         bool hadHistory = bins.Any(c => c.Observed && c.Level.HasValue), forecasted = false;
+        double activity = snapshot.ActiveFraction is > 0 and <= 1 ? snapshot.ActiveFraction : 1;
+        double wallSeconds = secondsLeft.GetValueOrDefault() / activity;
         if (valid && secondsLeft > 0 && snapshot.End - snapshot.Start == 86400 && current.HasValue && hadHistory)
         {
             for (int i = 0; i < 48; i++)
             {
                 double boundary = snapshot.Start + i * 1800;
                 if (boundary <= snapshot.Now || bins[i].Observed || bins[i].Level.HasValue) continue;
-                double estimate = level!.Value * Math.Max(0, 1 - Math.Min((boundary + 900 - snapshot.Now) / secondsLeft!.Value, 1));
+                double estimate = level!.Value * Math.Max(0, 1 - (boundary + 900 - snapshot.Now) / wallSeconds);
                 if (estimate > 0) { bins[i] = bins[i] with { Level = estimate, Forecast = true, Charging = false }; forecasted = true; }
             }
         }
         double? forecastEnd = null, forecastLevel = null;
         if (forecasted)
         {
-            double until = Math.Min(snapshot.End, snapshot.Now + secondsLeft!.Value);
+            double until = Math.Min(snapshot.End, snapshot.Now + wallSeconds);
             forecastEnd = (until - snapshot.Start) / 86400;
-            forecastLevel = level!.Value * Math.Max(0, 1 - (until - snapshot.Now) / secondsLeft.Value);
+            forecastLevel = level!.Value * Math.Max(0, 1 - (until - snapshot.Now) / wallSeconds);
         }
         return new(status.Key, name, status.Kind, level, coarse, remaining, power, Tr("today"), current?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "",
-            [Tr("battery_level"), Tr("charging"), Tr("estimate")], Tr("info_title"), Tr("info_body") + (forecasted ? "\n\n" + Tr("continuous_use") : ""), Tr("no_history"),
+            [Tr("battery_level"), Tr("charging"), Tr("estimate")], Tr("info_title"), Tr("info_body") + (forecasted ? "\n\n" + Tr("recent_usage") : ""), Tr("no_history"),
             light, bins, progress, ForecastEnd: forecastEnd, ForecastEndLevel: forecastLevel)
             { TimeTicks = AxisTicks(snapshot, timezone ?? TimeZoneInfo.Local) };
     }

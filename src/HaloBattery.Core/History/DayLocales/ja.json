@@ -1,7 +1,7 @@
 {
   "day.battery_level": "バッテリー残量",
   "day.charging": "充電中",
-  "day.continuous_use": "グラフの予測は連続使用を想定しています。",
+  "day.recent_usage": "グラフは最近の電池消費量と使用時間を考慮します。",
   "day.estimate": "予測",
   "day.full": "充電完了",
   "day.info_body": "実際のバッテリー駆動時間は使用状況により異なる場合があります。",

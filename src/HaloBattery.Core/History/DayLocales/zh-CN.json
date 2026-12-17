@@ -1,7 +1,7 @@
 {
   "day.battery_level": "电量",
   "day.charging": "充电中",
-  "day.continuous_use": "图表预测假设设备持续使用。",
+  "day.recent_usage": "图表根据近期耗电速度和设备活跃时间预测。",
   "day.estimate": "预测",
   "day.full": "已充满",
   "day.info_body": "实际电池续航时间可能因使用方式而异。",
