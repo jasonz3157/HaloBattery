@@ -1,7 +1,7 @@
 {
   "day.battery_level": "Nivel de batería",
   "day.charging": "Cargando",
-  "day.continuous_use": "La estimación del gráfico supone un uso continuo.",
+  "day.recent_usage": "El gráfico considera el consumo y el tiempo de uso recientes.",
   "day.estimate": "Estimación",
   "day.full": "Carga completa",
   "day.info_body": "La autonomía real puede variar según el uso.",

@@ -9,8 +9,8 @@ using HaloBattery.Core.Config;
 
 namespace HaloBattery.Core.History;
 
-/// <summary>Active-use least-squares estimator, matching halo/history.py. All transactions share a reentrant lock.</summary>
-public sealed class BatteryHistory(string? path = null, IClock? clock = null, Func<bool>? canWrite = null)
+/// <summary>Active-use discharge trend, optionally refined by recent observations.</summary>
+public sealed class BatteryHistory(string? path = null, IClock? clock = null, Func<bool>? canWrite = null, DayHistory? recent = null)
 {
     public const double MaxGap = 600, MinSpan = 1800, ForgetAfter = 60 * 86400, SaveEvery = 300;
     public const int ResetRise = 3, MinDrop = 3, MaxSamples = 400;
@@ -413,7 +413,8 @@ public sealed class BatteryHistory(string? path = null, IClock? clock = null, Fu
             }
 
             var slope = points.Sum(p => (p.Use - meanT) * ((double)p.Level - meanL)) / variance;
-            return double.IsFinite(slope) && slope < 0 ? -slope : null;
+            if (!double.IsFinite(slope) || slope >= 0) return null;
+            return recent?.BlendRate(key, time.UnixSeconds, -slope) ?? -slope;
         }
     }
 

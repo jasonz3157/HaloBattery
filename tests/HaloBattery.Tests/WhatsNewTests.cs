@@ -14,9 +14,9 @@ public sealed class WhatsNewTests
     {
         var payload = WhatsNewContent.Build(ApplicationVersion.Current, language);
         var localizer = new Localizer();
-        Assert.Equal("2.0.1", payload.Version); Assert.Equal(language, payload.Language);
+        Assert.Equal("2.0.2", payload.Version); Assert.Equal(language, payload.Language);
         Assert.Empty(payload.Subtitle); // Version is already displayed beside the wordmark.
-        Assert.Contains("Halo Battery v2.0.1", payload.Title);
+        Assert.Contains("Halo Battery v2.0.2", payload.Title);
         Assert.Contains(localizer.Translate("whatsnew.title", language), payload.Title);
         Assert.Equal(localizer.Translate("whatsnew.title", language), payload.Heading);
         Assert.Equal(localizer.Translate("settings.close", language), payload.CloseLabel);
@@ -24,7 +24,7 @@ public sealed class WhatsNewTests
         Assert.Equal(localizer.Translate("whatsnew.full_notes", language), payload.FullNotesLabel);
         Assert.Equal(new[] { localizer.Translate("whatsnew.changed", language), localizer.Translate("whatsnew.fixed", language) }, payload.Sections.Select(section => section.Heading));
         Assert.All(payload.Sections, section => Assert.All(section.Items, item => Assert.False(string.IsNullOrWhiteSpace(item))));
-        Assert.Contains(language == "en" ? "mouse" : "мыш", string.Join(" ", payload.Sections.SelectMany(section => section.Items)));
+        Assert.Contains(language == "en" ? "forecast" : "прогноз", string.Join(" ", payload.Sections.SelectMany(section => section.Items)));
         Assert.DoesNotContain("1.18.0", string.Join(" ", payload.Sections.SelectMany(section => section.Items)));
         Assert.Equal(new Uri(WhatsNewContent.NotesUrl), payload.NotesUri);
         Assert.Equal("https", payload.NotesUri.Scheme);
@@ -60,7 +60,7 @@ public sealed class WhatsNewTests
     [InlineData(null)]
     [InlineData("")]
     [InlineData("1.18.0")]
-    [InlineData("2.0.2")]
+    [InlineData("2.0.3")]
     public void ContentNeverRelabelsTheCurrentNotesAsAnUnbundledVersion(string? version) =>
         Assert.Throws<ArgumentException>(() => WhatsNewContent.Build(version!, "en"));
 
@@ -84,12 +84,13 @@ public sealed class WhatsNewTests
     [Theory]
     [InlineData(false, null, "stable", "stable", false, true)]
     [InlineData(true, null, "stable", "stable", true, true)]
-    [InlineData(true, "2.0.1", "stable", "stable", false, false)]
+    [InlineData(true, "2.0.2", "stable", "stable", false, false)]
     [InlineData(true, "1.18.0", "stable", "stable", true, true)]
     [InlineData(true, "2.0.0", "stable", "stable", true, true)]
+    [InlineData(true, "2.0.1", "stable", "stable", true, true)]
     [InlineData(true, "2.1.0", "stable", "stable", false, true)]
-    [InlineData(true, "2.0.1", "pre-release", "stable", true, true)]
-    [InlineData(true, "2.0.1", "stable", "pre-release", false, true)]
+    [InlineData(true, "2.0.2", "pre-release", "stable", true, true)]
+    [InlineData(true, "2.0.2", "stable", "pre-release", false, true)]
     [InlineData(true, "1.18.0", "pre-release", "pre-release", true, true)]
     [InlineData(true, "malformed", "stable", "stable", false, true)]
     public void StartupMatchesFreshLegacyUpgradeRepeatDowngradeAndChannelSemantics(bool existed, string? previous,
@@ -124,8 +125,8 @@ public sealed class WhatsNewTests
 
     [Theory]
     [InlineData("2.1.0", "stable", true)]
-    [InlineData("2.0.1", "pre-release", true)]
-    [InlineData("2.0.1", "stable", false)]
+    [InlineData("2.0.2", "pre-release", true)]
+    [InlineData("2.0.2", "stable", false)]
     public void UpdateAttemptsAreConsumedAndUncompletedTargetsCannotShowSuccessNotes(string target, string channel, bool failed)
     {
         var config = new JsonObject
@@ -166,7 +167,7 @@ public sealed class WhatsNewTests
     [InlineData("bad")]
     [InlineData("1.2")]
     [InlineData("1.2.3.4")]
-    [InlineData("2.0.1-beta")]
+    [InlineData("2.0.2-beta")]
     public void InvalidCurrentVersionCannotCorruptTheStartupMarker(string version) =>
         Assert.Throws<ArgumentException>(() => WhatsNewContent.Plan(true, new(), version));
 
