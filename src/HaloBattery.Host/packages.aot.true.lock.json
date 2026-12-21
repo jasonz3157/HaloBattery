@@ -242,7 +242,7 @@
       "halobattery.tray": {
         "type": "Project",
         "dependencies": {
-          "HaloBattery.Core": "[2.0.2, )",
+          "HaloBattery.Core": "[2.0.0, )",
           "Microsoft.Win32.SystemEvents": "[10.0.15, )"
         }
       }
