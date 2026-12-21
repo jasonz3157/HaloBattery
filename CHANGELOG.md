@@ -8,9 +8,18 @@ See [pending changes](changelog.d/) for entries awaiting the next release review
 
 <a name="210---unreleased"></a>
 
-## [2.1.0] - 2026-12-20
+## [2.1.0] - 2026-12-21
 
 **Halo Battery 2.1.0 brings battery levels to the taskbar.** New profiles start with the widget next to the system tray. If you already use tray icons, the update keeps them. Try the widget in **What's New** or switch at any time in **Settings > Appearance**.
+
+### In this fork
+
+- The taskbar widget uses the same colours as the tray. With the default
+  setting, the ring follows the taskbar above the low battery threshold.
+  Charging uses Windows green. Sleeping devices in All Devices keep their
+  last known level and show a grey pictogram.
+- This build also keeps input wake for sleeping devices, Simplified Chinese
+  charging labels in Phone Link and a 16-hour forecast based on recent use.
 
 ### Choose how much to show
 
@@ -28,7 +37,7 @@ See [pending changes](changelog.d/) for entries awaiting the next release review
 
 - New additions include Logitech PRO X 3 LIGHTSPEED, ASUS ROG Delta II, Sony INZONE Mouse-A, WEIKAV NUT75 and more mice, keyboards, headsets and controllers.
 - Improved charging and full-battery readings, cable and receiver handoffs, and support for multiple devices on Corsair Slipstream receivers.
-- Experimental AirPods, Google Fast Pair and HUAWEI FreeBuds readers are off by default. You can enable them in **Settings > Advanced > Compatibility**. See the [device list](https://github.com/HeyOkay/HaloBattery/blob/v2.1.0/docs/devices.md) for tested models, connection requirements and known limitations.
+- Experimental AirPods, Google Fast Pair and HUAWEI FreeBuds readers are off by default. You can enable them in **Settings > Advanced > Compatibility**. See the [device list](https://github.com/jasonz3157/HaloBattery/blob/v2.1.0/docs/devices.md) for tested models, connection requirements and known limitations.
 
 ### Downloads
 
@@ -36,6 +45,8 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
 
 <details>
 <summary>Full change list and device-specific notes</summary>
+
+Device reports and issue references below come from [upstream 2.1.0](https://github.com/HeyOkay/HaloBattery/releases/tag/v2.1.0).
 
 ### Added
 
@@ -56,31 +67,31 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
 - **Controllers.** Added LeadJoy Saber Plus, more GameSir Nova and Cyclone models,
   Tarantula Pro, BEITONG KP20/KP70, FlyDigi Apex 5 and additional 8BitDo controllers.
 - **Hardware coverage.** Many readers ported from BatteryHub still need hardware
-  confirmation. Check the [device list](https://github.com/HeyOkay/HaloBattery/blob/v2.1.0/docs/devices.md)
+  confirmation. Check the [device list](https://github.com/jasonz3157/HaloBattery/blob/v2.1.0/docs/devices.md)
   for tested models, supported connections and limitations.
-- A new Ring colour setting next to Icon colour (#590): keep the default
+- A new Ring colour setting next to Icon colour (HeyOkay/HaloBattery#590): keep the default
   colours, colour the ring by battery level (green above 50 %, amber down to
   the low battery alert, red at or below it), use the Windows accent colour, or
-  pick your own colour in Settings. Low battery warnings and charging keep their
-  amber, red and green, and the device pictogram stays white or black. The
+  pick your own colour in Settings. Charging stays green and low batteries
+  show red. The default ring follows the taskbar above the low threshold. The
   percentage in the icon, the taskbar widget and the Settings preview follow the
   same choice, and Diagnostics show which one is in use.
 - JBL Quantum 810 Wireless: shown as charging while it charges from the PC's USB port, where
-  the headset shows up as its own USB device (`0ECB:206A`) next to its receiver (#701). That
+  the headset shows up as its own USB device (`0ECB:206A`) next to its receiver (HeyOkay/HaloBattery#701). That
   device is never opened. With a wall charger, or with two 810 receivers attached (the USB
   device can't be tied to one of them), the charging state stays unknown. Confirmed on hardware
   with one receiver.
-- WEIKAV NUT75 on its 2.4 GHz receiver (`0C45:FEF9`, #726), read with the same SONiX
+- WEIKAV NUT75 on its 2.4 GHz receiver (`0C45:FEF9`, HeyOkay/HaloBattery#726), read with the same SONiX
   query as the GANSS GS3075T, as WEIKAV's own driver does. Only a receiver named
   NUT75 is asked. It shows charging only for the charge state WEIKAV's driver reads
   as charging. The level is confirmed on hardware; charging is unconfirmed.
 - Corsair devices on the Slipstream v2 receiver `1B1C:2B1B`, such as the VANGUARD 96
-  Wireless (#729): read with the same battery and charge queries as the SABRE v3 PRO's
+  Wireless (HeyOkay/HaloBattery#729): read with the same battery and charge queries as the SABRE v3 PRO's
   receiver, and named from the paired device's own product id. On its own USB cable the
   keyboard is asked directly, since the receiver stops answering then; it keeps the
   receiver's icon only when it appears just as that receiver goes silent. Level, charging and the cable handoff
   confirmed on hardware.
-- Sony INZONE Mouse-A on its 2.4 GHz dongle (`054C:0FAF`) or USB-C cable (`054C:0FAE`, #730):
+- Sony INZONE Mouse-A on its 2.4 GHz dongle (`054C:0FAF`) or USB-C cable (`054C:0FAE`, HeyOkay/HaloBattery#730):
   the mouse's four battery steps are shown as an approximate level, with its charging state.
   Confirmed on the dongle and on the cable.
 - Read the Logitech PRO X 3 LIGHTSPEED headset (`046D:0B45`) in normal polling.
@@ -92,47 +103,47 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
   state 2 and the running app showed the charging state and reset that device's
   history. The provider's separate diagnostic entry point is unchanged.
 - Battery readings for the ATK F1 V3 LEVIATAN+ via its 8K wireless receiver and USB cable.
-- The ARDOR GAMING Impact PRO on its 2.4 GHz receiver (`3554:F53C`, #761) and its USB
+- The ARDOR GAMING Impact PRO on its 2.4 GHz receiver (`3554:F53C`, HeyOkay/HaloBattery#761) and its USB
   cable (`3554:F59A`), read with the same CompX power query as the other `3554` receivers.
   On the cable it shows charging and keeps the receiver's icon when the receiver goes
   silent as the cable is plugged in; next to a receiver that still answers, each keeps its
   own icon. Confirmed on hardware on both.
 - GravaStar Mercury X Pro on its 4K receiver (`3554:F54B`) and cable (`3554:F549`),
-  read with the shared CompX power query (#526). The owner confirmed the level and
+  read with the shared CompX power query (HeyOkay/HaloBattery#526). The owner confirmed the level and
   charging against GravaStar's software on a 1.18 test build. The cable reading
   keeps the receiver's icon.
 - **Corsair Void Elite Wireless** receiver `1b1c:0a51`, read with the same
   `c9 64` exchange as `0a55`. Battery level and charging checked on hardware.
 - Corsair Void Elite Wireless is now marked Verified: the `0a55` receiver was
-  already confirmed in #330.
+  already confirmed in HeyOkay/HaloBattery#330.
 - Show the battery level of the SteelSeries Apex Pro TKL Wireless on its 2.4 GHz
   receiver, and charging while its USB cable is plugged in.
 - Battery readings for the ATK MAD R+ via the shared ATK MAD 8K dongle and its USB cable.
 - Razer BlackShark V3 Pro Xbox edition on its receiver (`1532:0A55`) or USB (`1532:0A4E`).
 - Battery level and charging for mice on the 2.4 GHz receiver used by the
   Delux M800 Pro, the original Ninjutso Sora and the Machenike M7 Pro (`248A:5B2F`,
-  #792), and on the Delux M800 Pro's USB cable (`248A:5B2E`), which shares the
+  HeyOkay/HaloBattery#792), and on the Delux M800 Pro's USB cable (`248A:5B2E`), which shares the
   receiver's icon unless it answers as a different mouse than the receiver names
   (then each gets its own icon); two receivers plugged in at once get an icon each.
   Confirmed on a Machenike M7 Pro, which shows "charging" without a number while
   charging, since it reports 100 % then; the other mice are ported from BatteryHub
   and not yet confirmed on hardware.
 - Battery level and charging for the PowerColor ALPHYN AM10 mouse on its 2.4 GHz receiver
-  (`2DBF:5036`, #792), read the way PowerColor Keystone reads it; confirmed on hardware.
+  (`2DBF:5036`, HeyOkay/HaloBattery#792), read the way PowerColor Keystone reads it; confirmed on hardware.
 - Show the battery level and charging of the Pulsar eS Xlite and eS X2 on the eS LINK dongle
-  (`3710:5602`) and over USB (#794). They use the VAXEE protocol and share the VAXEE toggle,
+  (`3710:5602`) and over USB (HeyOkay/HaloBattery#794). They use the VAXEE protocol and share the VAXEE toggle,
   now named "VAXEE / Pulsar eS mice". The dongle and the eS Xlite cable share one icon; the
   eS X2 cable has its own, so a USB eS Xlite and a USB eS X2 connected together show as two
   icons. An eS X2 moved from the dongle to its cable gets its own cable icon; if the dongle
   stays plugged in, its old icon stays greyed for up to five minutes. Confirmed on hardware
   with an eS Xlite; the eS X2 is unverified.
-- iRocks M49R on its receiver (`14A5:C018`, #748), read with the CompX power query on
+- iRocks M49R on its receiver (`14A5:C018`, HeyOkay/HaloBattery#748), read with the CompX power query on
   `ff02:0002`. The M31R keeps its own reader. Confirmed on hardware: the level is
   within 4 % of the iRocks app and charging shows.
-- Delux M900 Pro units that announce model `30` on the 8K receiver (`1D57:FA65`, #741):
+- Delux M900 Pro units that announce model `30` on the 8K receiver (`1D57:FA65`, HeyOkay/HaloBattery#741):
   the passive listener only accepted the `3F` unit, so this mouse showed no icon.
   Confirmed on hardware by the reporter, level and charging.
-- INCOTT 2K receiver (`3554:F53E`, #744), read with the same CompX power query as the
+- INCOTT 2K receiver (`3554:F53E`, HeyOkay/HaloBattery#744), read with the same CompX power query as the
   other `3554` receivers. Confirmed on hardware with an HPC02M PRO 2K, level and charging.
 - Support for the Lenovo Legion M410 Wireless RGB Gaming Mouse (`17EF:6198` 2.4 GHz receiver and `17EF:6197` USB cable) using the official LADM `FF1C:0092` battery protocol.
 - In Appearance, optionally show the battery level as digits below each
@@ -140,13 +151,13 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
 - Show the battery level and charging state of the ASUS ROG Delta II headset on its 2.4 GHz
   receiver (also the Phantom Blade Zero edition receiver, which gets its own icon). Confirmed on
   the standard receiver.
-- The Corsair Scimitar Elite Wireless SE on its Slipstream receiver (`1b1c:2b00`, #764), read
+- The Corsair Scimitar Elite Wireless SE on its Slipstream receiver (`1b1c:2b00`, HeyOkay/HaloBattery#764), read
   with the same route-09 Bragi battery and charge properties as the M65 and M75 receivers.
   Level and charging confirmed on hardware (iCUE shows no percentage to compare).
-- EWEADN X87 keyboards on the "2.4G Dongle" receiver (`0C45:FEFE`, #816): the level and
+- EWEADN X87 keyboards on the "2.4G Dongle" receiver (`0C45:FEFE`, HeyOkay/HaloBattery#816): the level and
   charging state are asked the way EWEADN's own web driver asks this receiver family.
   The level is confirmed on the reporter's X87; charging is not confirmed yet.
-- GravaStar Mercury M1 Pro on its 2.4 GHz receiver (`3554:F548`, #819): the level and
+- GravaStar Mercury M1 Pro on its 2.4 GHz receiver (`3554:F548`, HeyOkay/HaloBattery#819): the level and
   charging state are read with the CompX power query, shown as "Compx 2.4 GHz mouse".
   Confirmed on hardware by the reporter.
 - Redragon M916 Pro 4K (K1NG Pro 4K): a second USB cable id ("3-Mode Mouse") is now read like the
@@ -261,13 +272,13 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
 - Confirmed battery readings for the G-Wolves WARG on its 8K receiver and charging
   for the AULA F87 Pro on its wireless receiver.
 - Confirmed the battery level for the Kysona Uranus on its 2.4 GHz receiver.
-- Docs: the Razer BlackShark V2 Pro for Xbox on its receiver in USB mode (`1532:0A49`, #739)
+- Docs: the Razer BlackShark V2 Pro for Xbox on its receiver in USB mode (`1532:0A49`, HeyOkay/HaloBattery#739)
   is now Verified: the level matched Razer Synapse and charging showed. In Xbox mode the
   receiver is not read.
 - Confirmed the battery level and charging for the HyperX Cloud Stinger 2 Wireless on
   its 2.4 GHz receiver.
 - Docs: the Razer Barracuda X Chroma on its 2.4 GHz receiver (`1532:0574`) is confirmed
-  on hardware: the level matches Razer Synapse and charging shows with the cable in (#757).
+  on hardware: the level matches Razer Synapse and charging shows with the cable in (HeyOkay/HaloBattery#757).
 - Tests: the Pulsar/CompX reader enumerates eight vendor ids instead of seven (iRocks `14A5`
   added last), so the enumeration-count and cancellation tests expect 10 skipped lookups
   and cancel after `14A5`.
@@ -329,7 +340,7 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
 
 - 8BitDo Ultimate 2C Wireless on its 2.4 GHz receiver (`2DC8:310A`): the receiver is no
   longer asked the Ultimate 2's battery questions. On hardware it answered neither, and
-  8BitDo's own software shows no battery for it either (#758). The pad is still named and
+  8BitDo's own software shows no battery for it either (HeyOkay/HaloBattery#758). The pad is still named and
   shown as connected, with no battery level.
 
 ### Fixed
@@ -358,7 +369,7 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
   for its menu bar text, read from the logo and app name at the bar's left end,
   and from its clock when those can't be read. Before, the colour was guessed
   from the wallpaper and windows, so the icons could be black on a bar with
-  white text, and could flash black for a moment on Start or Alt+Tab (#650).
+  white text, and could flash black for a moment on Start or Alt+Tab (HeyOkay/HaloBattery#650).
   Only the bar itself is read: an end of the bar that a window covers, even
   partly, is ignored, and while its text can't be read the icons keep the last
   colour read from it, also after switching Icon colour to White or Black and
@@ -366,8 +377,8 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
   rule set the colour.
 - A reader that has to wait its turn (another reader on the same receiver, or the
   concurrent-reader limit) is never counted as a failure and is read as soon as it
-  gets its turn (#660). The C# app already behaved this way; a test now pins it.
-- 8BitDo Ultimate 3C+ next to another controller (#553): it keeps its own name and
+  gets its turn (HeyOkay/HaloBattery#660). The C# app already behaved this way; a test now pins it.
+- 8BitDo Ultimate 3C+ next to another controller (HeyOkay/HaloBattery#553): it keeps its own name and
   the level from its `2dc8:2069` dongle instead of both pads showing as "Gamepad 1" /
   "Gamepad 2". The 3C+ is the only controller its dongle presents as "wired"; with two
   "wired" controllers, or when another controller's battery type isn't known, neither
@@ -377,11 +388,11 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
   numbered only where two would read the same.
 - WLmouse Beast X Pro on its 8K receiver (`36A7:A870`) and cable (`A871`) is shown
   again. Like the Sword X 8K, it was left off the list of WLmouse receivers asked for
-  the battery level, so the mouse didn't appear (#720). Ids from WL MOUSE HUB's model
+  the battery level, so the mouse didn't appear (HeyOkay/HaloBattery#720). Ids from WL MOUSE HUB's model
   table; the receiver and charging with the cable in were confirmed by the owner
   with a 1.18 test build.
 - Wait up to 1.5 s for the first reply from the G-Wolves 8K receiver before marking the
-  WARG asleep (#785).
+  WARG asleep (HeyOkay/HaloBattery#785).
 - Recover the taskbar widget when Explorer's content layer covers it and
   the first attempt to restore its position has no effect.
 - Use white for active widget icons on a dark taskbar at every size and
@@ -392,10 +403,10 @@ Choose **HaloBattery-2.1.0-setup.exe** for installation or extract **HaloBattery
   dongles and the standard HID battery reader): the tray let at most 8 readers start per
   second, too few for every reader to get a turn within the 15 s interval. A reader that
   waits for a free slot now starts as soon as one frees, and the longest-waiting reader
-  goes first (#816).
+  goes first (HeyOkay/HaloBattery#816).
 - Logitech devices that report battery status with no level: show a fully charged device as
   100 % and charging, and a charging one with its last level or as charging, instead of nothing
-  (MX Ergo, #878; level and the full state confirmed on hardware).
+  (MX Ergo, HeyOkay/HaloBattery#878; level and the full state confirmed on hardware).
 - Show the Attack Shark G3 Pro's battery level on its 2.4 GHz receiver on the first status frame and avoid grey-outs between its 4-second broadcasts.
 - SteelSeries Aerox 5 Wireless and Aerox 9 Wireless: a fully charged mouse now shows
   100 % instead of disappearing.
@@ -2689,7 +2700,7 @@ First public release.
   in or unplugged.
 - Settings and the autostart entry are migrated from the app's earlier name, Battery Tray.
 
-[2.1.0]: ../../compare/v2.0.0...v2.1.0
+[2.1.0]: ../../compare/v2.0.2...v2.1.0
 [2.0.0]: ../../compare/v1.18.0...v2.0.0
 [1.18.0]: ../../compare/v1.17.0...v1.18.0
 [1.17.0]: ../../compare/v1.15.0...v1.17.0
