@@ -69,6 +69,41 @@ public sealed class ExperimentalPollingRefreshTests
     }
 
     [Fact]
+    public async Task InputWakeWaitsForAFreeReaderAndStartsCooldownOnAdmission()
+    {
+        var time = new Time();
+        var busy = new FakeProvider("busy") { Gate = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var mouse = new FakeProvider("mouse");
+        mouse.Status = mouse.Status with { Online = false, WakeOnInput = true };
+        using var runtime = new PollingCoordinator([new(busy), new(mouse, TimeSpan.FromSeconds(60))],
+            time, maxConcurrentReaders: 1);
+        runtime.SetProviderEnabled("busy", false);
+        await runtime.PollOnceAsync();
+        string[] shown = [mouse.Status.Key];
+        runtime.ObserveInput(1, shown);
+        runtime.SetProviderEnabled("busy", true);
+        var occupied = runtime.PollOnceAsync();
+        runtime.ObserveInput(2, shown);
+        await runtime.PollOnceAsync();
+        Assert.Equal(1, mouse.Calls);
+
+        var woken = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        runtime.Updated += snapshot =>
+        {
+            if (snapshot.FreshKeys.Contains(mouse.Status.Key)) woken.TrySetResult();
+        };
+        time.Advance(6);
+        busy.Gate.SetResult([]);
+        await occupied;
+        await woken.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(2, mouse.Calls);
+        runtime.ObserveInput(3, shown);
+        await runtime.PollOnceAsync();
+        Assert.Equal(2, mouse.Calls);
+        Assert.Equal(1, busy.Calls);
+    }
+
+    [Fact]
     public async Task InputRespectsQuietPauseDisableMissingTicksAndFailureBackoff()
     {
         var time = new Time();

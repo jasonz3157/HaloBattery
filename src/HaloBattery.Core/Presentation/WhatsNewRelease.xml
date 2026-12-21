@@ -1,100 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
-<WhatsNewRelease version="2.0.2" changelogSectionSha256="04e0b40ba133236803bed0f432686ee6718636be7e3c6a7d3de631e77c56fab9">
+<WhatsNewRelease version="2.1.0" changelogSectionSha256="bd4994cd12b5afeafdd6e59f3b97fd9ba31646425dc75795b2ecea01a1531c81">
   <Sections>
     <Section id="changed" headingKey="whatsnew.changed">
-      <Item id="recent" />
-      <Item id="activity" />
-      <Item id="hours" />
+      <Item id="taskbar_widget" />
+      <Item id="device_order" />
+      <Item id="appearance" />
     </Section>
     <Section id="fixed" headingKey="whatsnew.fixed">
-      <Item id="plateau" />
-      <Item id="gaps" />
+      <Item id="card_clicks" />
+      <Item id="popup_focus" />
     </Section>
   </Sections>
   <Locales>
-    <Locale code="en" version="2.0.2">
-      <Item id="recent">The forecast gives more weight to the last 24 hours.</Item>
-      <Item id="activity">The chart accounts for time asleep or offline.</Item>
-      <Item id="hours">Remaining hours still refer to active use.</Item>
-      <Item id="plateau">Long periods at one battery level slow the projected drain.</Item>
-      <Item id="gaps">Gaps between readings no longer imply continuous use in the recent trend.</Item>
+    <Locale code="en" version="2.1.0">
+      <Item id="taskbar_widget">New profiles show a battery widget next to the system tray. Upgrading keeps your current layout.</Item>
+      <Item id="device_order">One ring shows the lowest charge. Hover to see the rest, or show all devices and drag them into order.</Item>
+      <Item id="appearance">In Appearance, switch between the tray and widget and customize the icons for both.</Item>
+      <Item id="card_clicks">Click the same icon to close its card or another icon to switch cards. Double-click to open Settings.</Item>
+      <Item id="popup_focus">Device cards and menus stay in front of other windows and slide behind the taskbar when closed.</Item>
     </Locale>
-    <Locale code="de" version="2.0.2">
-      <Item id="recent">Die letzten 24 Stunden zählen bei der Prognose stärker.</Item>
-      <Item id="activity">Die Grafik berücksichtigt Ruhezeiten und Offlinezeiten.</Item>
-      <Item id="hours">Die Restlaufzeit bezieht sich weiter auf die aktive Nutzung.</Item>
-      <Item id="plateau">Ein lange unveränderter Ladestand senkt den geschätzten Verbrauch.</Item>
-      <Item id="gaps">Messlücken zählen im aktuellen Trend nicht als Nutzungszeit.</Item>
+    <Locale code="de" version="2.1.0">
+      <Item id="taskbar_widget">Bei neuen Profilen erscheint neben dem Infobereich ein Akku-Widget. Beim Update bleibt die bisherige Ansicht erhalten.</Item>
+      <Item id="device_order">Ein Ring zeigt den niedrigsten Ladestand. Zeigen Sie mit der Maus darauf, um die anderen Geräte zu sehen, oder blenden Sie alle ein und ordnen Sie sie durch Ziehen an.</Item>
+      <Item id="appearance">Unter „Darstellung“ wechseln Sie zwischen Infobereich und Widget und passen die Symbole für beide Ansichten an.</Item>
+      <Item id="card_clicks">Ein erneuter Klick schließt die Karte. Ein Klick auf ein anderes Symbol wechselt die Karte. Ein Doppelklick öffnet die Einstellungen.</Item>
+      <Item id="popup_focus">Gerätekarten und Menüs bleiben im Vordergrund und gleiten beim Schließen hinter die Taskleiste.</Item>
     </Locale>
-    <Locale code="es" version="2.0.2">
-      <Item id="recent">Las últimas 24 horas tienen más peso en la previsión.</Item>
-      <Item id="activity">El gráfico tiene en cuenta el tiempo en reposo o sin conexión.</Item>
-      <Item id="hours">Las horas restantes siguen indicando el tiempo de uso activo.</Item>
-      <Item id="plateau">Un nivel estable durante horas reduce el consumo previsto.</Item>
-      <Item id="gaps">Los periodos sin datos se excluyen de la tendencia reciente.</Item>
+    <Locale code="es" version="2.1.0">
+      <Item id="taskbar_widget">Los perfiles nuevos muestran un widget de batería junto al área de notificación. Al actualizar, se conserva la vista actual.</Item>
+      <Item id="device_order">Un anillo indica la carga más baja. Pasa el puntero por encima para ver los demás dispositivos o muéstralos todos y arrástralos para ordenarlos.</Item>
+      <Item id="appearance">En Apariencia puedes alternar entre la bandeja del sistema y el widget y personalizar los iconos de ambos.</Item>
+      <Item id="card_clicks">Haz clic de nuevo en el icono para cerrar la tarjeta o en otro para cambiar de tarjeta. Haz doble clic para abrir la configuración.</Item>
+      <Item id="popup_focus">Las tarjetas y los menús se mantienen delante de otras ventanas y se deslizan detrás de la barra de tareas al cerrarse.</Item>
     </Locale>
-    <Locale code="fr" version="2.0.2">
-      <Item id="recent">Les dernières 24 heures pèsent davantage dans les prévisions.</Item>
-      <Item id="activity">Le graphique tient compte des périodes de veille ou hors ligne.</Item>
-      <Item id="hours">L’autonomie restante correspond toujours à une utilisation active.</Item>
-      <Item id="plateau">Un niveau stable pendant plusieurs heures réduit la décharge prévue.</Item>
-      <Item id="gaps">Les périodes sans relevés sont exclues de la tendance récente.</Item>
+    <Locale code="fr" version="2.1.0">
+      <Item id="taskbar_widget">Les nouveaux profils affichent un widget de batterie près de la zone de notification. La mise à jour conserve votre mode d’affichage.</Item>
+      <Item id="device_order">Un anneau indique la charge la plus faible. Survolez-le pour voir les autres appareils ou affichez-les tous et faites-les glisser pour les réorganiser.</Item>
+      <Item id="appearance">Dans Apparence, passez de la zone de notification au widget et personnalisez les icônes des deux modes.</Item>
+      <Item id="card_clicks">Cliquez sur la même icône pour fermer la fiche ou sur une autre pour changer de fiche. Un double-clic ouvre les paramètres.</Item>
+      <Item id="popup_focus">Les fiches et les menus restent au premier plan et glissent derrière la barre des tâches à la fermeture.</Item>
     </Locale>
-    <Locale code="ja" version="2.0.2">
-      <Item id="recent">直近24時間の記録を重視して予測します。</Item>
-      <Item id="activity">グラフにスリープ中やオフラインの時間を反映します。</Item>
-      <Item id="hours">残り時間は引き続き実際に使用できる時間を示します。</Item>
-      <Item id="plateau">電池残量が長時間変わらない場合、予測される消費量が減ります。</Item>
-      <Item id="gaps">記録のない時間は最近の消費傾向の計算から除外します。</Item>
+    <Locale code="ja" version="2.1.0">
+      <Item id="taskbar_widget">新しいプロファイルでは、通知領域の横にバッテリーウィジェットが表示されます。更新時は現在の表示モードが維持されます。</Item>
+      <Item id="device_order">リングが 1 個のときは、残量が最も少ないデバイスを表示します。カーソルを合わせると他のデバイスも表示されます。すべて表示するとドラッグで並べ替えられます。</Item>
+      <Item id="appearance">「外観」でトレイとウィジェットを切り替え、両方のアイコンをカスタマイズできます。</Item>
+      <Item id="card_clicks">同じアイコンをもう一度クリックするとカードが閉じ、別のアイコンをクリックするとカードが切り替わります。ダブルクリックで設定が開きます。</Item>
+      <Item id="popup_focus">カードとメニューは他のウィンドウの手前に表示され、閉じるときはタスクバーの後ろに隠れます。</Item>
     </Locale>
-    <Locale code="kk" version="2.0.2">
-      <Item id="recent">Болжамда соңғы 24 сағаттағы деректерге көбірек мән беріледі.</Item>
-      <Item id="activity">График ұйқы режимі мен желіден тыс уақытты ескереді.</Item>
-      <Item id="hours">Қалған уақыт әлі де белсенді пайдалану сағаттарын көрсетеді.</Item>
-      <Item id="plateau">Заряд деңгейі ұзақ уақыт өзгермесе, болжамды шығын азаяды.</Item>
-      <Item id="gaps">Деректер жоқ кезеңдер соңғы шығынды есептеуге кірмейді.</Item>
+    <Locale code="kk" version="2.1.0">
+      <Item id="taskbar_widget">Жаңа профильдерде жүйелік науаның жанында батарея виджеті көрсетіледі. Жаңартқан кезде ағымдағы көрініс сақталады.</Item>
+      <Item id="device_order">Бір сақина ең төменгі зарядты көрсетеді. Басқа құрылғыларды көру үшін меңзерді сақинаға апарыңыз немесе барлығын көрсетіп, белгішелерді сүйреп реттеңіз.</Item>
+      <Item id="appearance">«Сыртқы көрініс» бөлімінде науа мен виджет арасында ауысып, екі режимнің де белгішелерін баптай аласыз.</Item>
+      <Item id="card_clicks">Сол белгішені қайта бассаңыз, карточка жабылады. Басқа белгішені бассаңыз, карточка ауысады. Екі рет басқанда параметрлер ашылады.</Item>
+      <Item id="popup_focus">Карточкалар мен мәзірлер басқа терезелердің алдында көрсетіліп, жабылғанда тапсырмалар тақтасының артына жылжиды.</Item>
     </Locale>
-    <Locale code="pl" version="2.0.2">
-      <Item id="recent">Odczyty z ostatnich 24 godzin mają większy wpływ na prognozę.</Item>
-      <Item id="activity">Wykres uwzględnia okresy uśpienia i braku połączenia.</Item>
-      <Item id="hours">Pozostały czas nadal oznacza godziny aktywnego użytkowania.</Item>
-      <Item id="plateau">Długo utrzymujący się poziom baterii obniża prognozowane zużycie.</Item>
-      <Item id="gaps">Okresy bez odczytów nie wpływają na ostatni trend.</Item>
+    <Locale code="pl" version="2.1.0">
+      <Item id="taskbar_widget">Nowe profile wyświetlają widżet baterii obok zasobnika systemowego. Aktualizacja zachowuje bieżący tryb wyświetlania.</Item>
+      <Item id="device_order">Jeden okrąg pokazuje najniższy poziom naładowania. Najedź na niego, aby zobaczyć pozostałe urządzenia, lub wyświetl wszystkie i przeciągaj ikony, aby zmienić ich kolejność.</Item>
+      <Item id="appearance">W sekcji Wygląd możesz przełączać się między zasobnikiem a widżetem i dostosować ikony w obu trybach.</Item>
+      <Item id="card_clicks">Kliknij ponownie tę samą ikonę, aby zamknąć kartę, lub inną, aby zmienić kartę. Dwukrotne kliknięcie otwiera ustawienia.</Item>
+      <Item id="popup_focus">Karty i menu pozostają przed innymi oknami, a przy zamykaniu chowają się za paskiem zadań.</Item>
     </Locale>
-    <Locale code="pt" version="2.0.2">
-      <Item id="recent">As últimas 24 horas têm mais peso na previsão.</Item>
-      <Item id="activity">O gráfico considera os períodos em repouso ou sem conexão.</Item>
-      <Item id="hours">As horas restantes continuam a indicar o tempo de uso ativo.</Item>
-      <Item id="plateau">Um nível estável por várias horas reduz o consumo previsto.</Item>
-      <Item id="gaps">Intervalos sem leituras ficam fora do cálculo da tendência recente.</Item>
+    <Locale code="pt" version="2.1.0">
+      <Item id="taskbar_widget">Os novos perfis mostram um widget de bateria ao lado da bandeja do sistema. A atualização mantém o modo de exibição atual.</Item>
+      <Item id="device_order">Um anel mostra a carga mais baixa. Passe o mouse sobre ele para ver os outros dispositivos ou exiba todos e arraste os ícones para reordená-los.</Item>
+      <Item id="appearance">Em Aparência, alterne entre a bandeja do sistema e o widget e personalize os ícones dos dois modos.</Item>
+      <Item id="card_clicks">Clique novamente no ícone para fechar o cartão ou em outro para trocar de cartão. Clique duas vezes para abrir as configurações.</Item>
+      <Item id="popup_focus">Os cartões e menus ficam à frente das outras janelas e deslizam para trás da barra de tarefas ao fechar.</Item>
     </Locale>
-    <Locale code="ru" version="2.0.2">
-      <Item id="recent">Данные за последние 24 часа сильнее влияют на прогноз.</Item>
-      <Item id="activity">График учитывает время сна и отсутствия связи.</Item>
-      <Item id="hours">Оставшееся время по-прежнему указано в часах активной работы.</Item>
-      <Item id="plateau">Если заряд долго не меняется, оценка расхода снижается.</Item>
-      <Item id="gaps">Периоды без показаний исключены из расчёта недавнего расхода.</Item>
+    <Locale code="ru" version="2.1.0">
+      <Item id="taskbar_widget">В новых профилях рядом с треем появляется виджет заряда. При обновлении сохраняется выбранный режим.</Item>
+      <Item id="device_order">Одно кольцо показывает самый низкий заряд. Наведите курсор, чтобы увидеть остальные устройства, или выберите «Все устройства» и перетащите значки в нужном порядке.</Item>
+      <Item id="appearance">В разделе «Внешний вид» можно переключаться между треем и виджетом и настроить значки для обоих режимов.</Item>
+      <Item id="card_clicks">Повторный щелчок закрывает карточку. Щелчок по другому значку меняет карточку. Настройки открываются по двойному щелчку.</Item>
+      <Item id="popup_focus">Карточки и меню остаются поверх других окон, а при закрытии уходят за панель задач.</Item>
     </Locale>
-    <Locale code="uk" version="2.0.2">
-      <Item id="recent">Дані за останні 24 години більше впливають на прогноз.</Item>
-      <Item id="activity">Графік враховує час сну та відсутності зв’язку.</Item>
-      <Item id="hours">Залишок часу й надалі вказано в годинах активної роботи.</Item>
-      <Item id="plateau">Якщо заряд довго не змінюється, оцінка споживання знижується.</Item>
-      <Item id="gaps">Періоди без показників виключено з розрахунку недавніх витрат.</Item>
+    <Locale code="uk" version="2.1.0">
+      <Item id="taskbar_widget">У нових профілях поруч із треєм з’являється віджет заряду. Після оновлення зберігається вибраний режим.</Item>
+      <Item id="device_order">Одне кільце показує найнижчий заряд. Наведіть на нього вказівник, щоб побачити решту пристроїв, або покажіть усі й перетягніть значки в потрібному порядку.</Item>
+      <Item id="appearance">У розділі «Вигляд» можна перемикатися між треєм і віджетом та налаштувати значки для обох режимів.</Item>
+      <Item id="card_clicks">Повторне клацання закриває картку. Клацання іншого значка змінює картку. Подвійне клацання відкриває налаштування.</Item>
+      <Item id="popup_focus">Картки й меню залишаються поверх інших вікон, а під час закриття ховаються за панеллю завдань.</Item>
     </Locale>
-    <Locale code="zh-CN" version="2.0.2">
-      <Item id="recent">预测时优先参考最近 24 小时的耗电记录。</Item>
-      <Item id="activity">图表会考虑设备休眠和离线的时间。</Item>
-      <Item id="hours">剩余时长仍表示设备还能实际使用多久。</Item>
-      <Item id="plateau">电量长时间不变时，预计耗电速度会放缓。</Item>
-      <Item id="gaps">缺少读数的时段不参与近期耗电计算。</Item>
+    <Locale code="zh-CN" version="2.1.0">
+      <Item id="taskbar_widget">新配置默认在系统托盘旁显示电量小组件。升级时会保留当前的显示模式。</Item>
+      <Item id="device_order">单个圆环显示电量最低的设备。悬停可查看其他设备，也可以显示所有设备并拖动图标排序。</Item>
+      <Item id="appearance">在“外观”中可切换系统托盘和小组件，并自定义两种模式的图标。</Item>
+      <Item id="card_clicks">再次单击同一图标可关闭卡片，单击其他图标可切换卡片。双击可打开设置。</Item>
+      <Item id="popup_focus">设备卡片和菜单显示在其他窗口前方，关闭时滑入任务栏后方。</Item>
     </Locale>
-    <Locale code="zh-TW" version="2.0.2">
-      <Item id="recent">預測時優先參考最近 24 小時的耗電紀錄。</Item>
-      <Item id="activity">圖表會考慮裝置休眠和離線的時間。</Item>
-      <Item id="hours">剩餘時間仍表示裝置還能實際使用多久。</Item>
-      <Item id="plateau">電量長時間不變時，預估耗電速度會放緩。</Item>
-      <Item id="gaps">缺少讀數的時段不計入近期耗電量。</Item>
+    <Locale code="zh-TW" version="2.1.0">
+      <Item id="taskbar_widget">新設定檔預設會在系統匣旁顯示電量小工具。更新時會保留目前的顯示模式。</Item>
+      <Item id="device_order">單一圓環會顯示電量最低的裝置。將游標移到圓環上即可查看其他裝置，也可以顯示所有裝置並拖曳圖示來排序。</Item>
+      <Item id="appearance">在「外觀」中可切換系統匣和小工具，並自訂兩種模式的圖示。</Item>
+      <Item id="card_clicks">再按一下同一個圖示可關閉卡片，按一下其他圖示可切換卡片。按兩下可開啟設定。</Item>
+      <Item id="popup_focus">裝置卡片和選單會顯示在其他視窗前方，關閉時滑入工作列後方。</Item>
     </Locale>
   </Locales>
 </WhatsNewRelease>
