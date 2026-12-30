@@ -26,11 +26,11 @@ public sealed class WhatsNewReleaseContractTests
         var payload = WhatsNewContent.Build(ApplicationVersion.Current, language);
         Assert.Equal(language, payload.Language);
         Assert.Equal(ApplicationVersion.Current, payload.Version);
-        Assert.Equal(new[] { 3, 2 }, payload.Sections.Select(section => section.Items.Count));
-        Assert.Equal(new[] { localizer.Translate("whatsnew.changed", language), localizer.Translate("whatsnew.fixed", language) },
+        Assert.Equal(new[] { 2, 3 }, payload.Sections.Select(section => section.Items.Count));
+        Assert.Equal(new[] { localizer.Translate("whatsnew.added", language), localizer.Translate("whatsnew.changed", language) },
             payload.Sections.Select(section => section.Heading));
         Assert.Equal(ApplicationVersion.Channel == "pre-release"
-            ? "https://github.com/jasonz3157/HaloBattery/blob/pre-release/CHANGELOG.md#210---unreleased"
+            ? "https://github.com/jasonz3157/HaloBattery/blob/pre-release/CHANGELOG.md#211---unreleased"
             : "https://github.com/jasonz3157/HaloBattery/releases/tag/v" + ApplicationVersion.Current,
             payload.NotesUri.AbsoluteUri);
         var items = payload.Sections.SelectMany(section => section.Items).ToArray();
@@ -94,9 +94,10 @@ public sealed class WhatsNewReleaseContractTests
     }
 
     [Theory]
-    [InlineData("2.1.0", true)]
+    [InlineData("2.1.1", true)]
     [InlineData("2.0.0", false)]
-    [InlineData("2.1.1", false)]
+    [InlineData("2.1.0", false)]
+    [InlineData("2.1.2", false)]
     [InlineData("2.2.0", false)]
     public async Task OrdinaryBuildGateRejectsAVersionBumpWithoutNewNotes(string version, bool success)
     {
