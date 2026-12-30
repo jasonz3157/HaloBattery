@@ -4,6 +4,8 @@
   "day.recent_usage": "Die Grafik berücksichtigt den jüngsten Verbrauch und die Nutzungszeit.",
   "day.estimate": "Schätzung",
   "day.full": "Vollständig geladen",
+  "day.last_full": "Zuletzt voll {time}",
+  "day.daily_usage": "Die Schätzung basiert auf {hours} Stunden Nutzung pro Tag.",
   "day.info_body": "Die tatsächliche Akkulaufzeit kann je nach Nutzung abweichen.",
   "day.info_title": "Geschätzte Akkulaufzeit",
   "day.no_history": "Noch kein Akkuverlauf",

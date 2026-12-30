@@ -4,6 +4,8 @@
   "day.recent_usage": "グラフは最近の電池消費量と使用時間を考慮します。",
   "day.estimate": "予測",
   "day.full": "充電完了",
+  "day.last_full": "前回の満充電 {time}",
+  "day.daily_usage": "1 日あたり平均 {hours} 時間の使用を想定しています。",
   "day.info_body": "実際のバッテリー駆動時間は使用状況により異なる場合があります。",
   "day.info_title": "推定バッテリー駆動時間",
   "day.no_history": "バッテリー履歴はまだありません",

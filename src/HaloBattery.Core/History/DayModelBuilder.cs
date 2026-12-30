@@ -12,9 +12,10 @@ public sealed record BatteryDayData(string Key, string Name, string Kind, int? L
     string FontFamily = "Google Sans", double? ForecastEnd = null, double? ForecastEndLevel = null)
 {
     public DayAxisTick[] TimeTicks { get; init; } = [];
+    public string LastFull { get; init; } = "";
 }
 
-/// <summary>Remaining active use and a wall-clock projection of the battery level.</summary>
+/// <summary>Remaining use, calendar days and a wall-clock projection of the battery level.</summary>
 public static class DayModelBuilder
 {
     private static readonly Lazy<Localizer> Text = new(() =>
@@ -43,9 +44,19 @@ public static class DayModelBuilder
         if (status.Approx.Length > 0 && !coarse) level = null;
         string power = Tr(stale ? "offline" : full && status.ChargingKnown ? "full" : !status.ChargingKnown ? "power_unknown" : status.Charging ? "charging" : "on_battery");
         bool valid = trusted && status.ChargingKnown && !status.Charging && !full && secondsLeft is double seconds && double.IsFinite(seconds) && seconds is >= 0 and <= 1e308;
-        string remaining = valid ? FormatLeft(level == 0 ? 0 : secondsLeft!.Value, language) : (status.Charging || full) && !stale ? "" : Tr("not_enough_data");
+        var estimate = new BatteryEstimate(level == 0 ? 0 : secondsLeft.GetValueOrDefault(), snapshot.AverageDailySeconds);
+        string remaining = valid ? FormatLeft(estimate.Seconds, language, estimate.InDays)
+            : (status.Charging || full) && !stale ? "" : Tr("not_enough_data");
+        var zone = timezone ?? TimeZoneInfo.Local;
+        string lastFull = "";
+        if (snapshot.LastFull is double stamp && DayHistory.Timestamp(stamp) && stamp <= snapshot.Now)
+        {
+            var local = TimeZoneInfo.ConvertTime(DayHistory.Instant(stamp), zone);
+            lastFull = localizer.Translate("day.last_full", language, parameters: new Dictionary<string, object?>
+                { ["time"] = local.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) });
+        }
         DateTimeOffset? current = null;
-        try { if (double.IsFinite(snapshot.Now)) current = TimeZoneInfo.ConvertTime(DayHistory.Instant(snapshot.Now), timezone ?? TimeZoneInfo.Local); }
+        try { if (double.IsFinite(snapshot.Now)) current = TimeZoneInfo.ConvertTime(DayHistory.Instant(snapshot.Now), zone); }
         catch (ArgumentOutOfRangeException) { }
         double progress = snapshot.RollingTimeline
             ? double.IsFinite(snapshot.Start) && double.IsFinite(snapshot.Now) && snapshot.End - snapshot.Start == 86400
@@ -54,15 +65,16 @@ public static class DayModelBuilder
         var bins = snapshot.Bins.Length == 48 ? snapshot.Bins.Select(c => c with { }).ToArray() : Enumerable.Range(0, 48).Select(_ => new DayBin()).ToArray();
         bool hadHistory = bins.Any(c => c.Observed && c.Level.HasValue), forecasted = false;
         double activity = snapshot.ActiveFraction is > 0 and <= 1 ? snapshot.ActiveFraction : 1;
-        double wallSeconds = secondsLeft.GetValueOrDefault() / activity;
-        if (valid && secondsLeft > 0 && snapshot.End - snapshot.Start == 86400 && current.HasValue && hadHistory)
+        // The daily average already includes time away from the device.
+        double wallSeconds = estimate.InDays ? estimate.Seconds : estimate.ActiveSeconds / activity;
+        if (valid && wallSeconds > 0 && snapshot.End - snapshot.Start == 86400 && current.HasValue && hadHistory)
         {
             for (int i = 0; i < 48; i++)
             {
                 double boundary = snapshot.Start + i * 1800;
                 if (boundary <= snapshot.Now || bins[i].Observed || bins[i].Level.HasValue) continue;
-                double estimate = level!.Value * Math.Max(0, 1 - (boundary + 900 - snapshot.Now) / wallSeconds);
-                if (estimate > 0) { bins[i] = bins[i] with { Level = estimate, Forecast = true, Charging = false }; forecasted = true; }
+                double projected = level!.Value * Math.Max(0, 1 - (boundary + 900 - snapshot.Now) / wallSeconds);
+                if (projected > 0) { bins[i] = bins[i] with { Level = projected, Forecast = true, Charging = false }; forecasted = true; }
             }
         }
         double? forecastEnd = null, forecastLevel = null;
@@ -72,10 +84,15 @@ public static class DayModelBuilder
             forecastEnd = (until - snapshot.Start) / 86400;
             forecastLevel = level!.Value * Math.Max(0, 1 - (until - snapshot.Now) / wallSeconds);
         }
+        string info = Tr("info_body");
+        if (valid && estimate.InDays)
+            info += "\n\n" + localizer.Translate("day.daily_usage", language, parameters: new Dictionary<string, object?>
+                { ["hours"] = (estimate.AverageDailySeconds!.Value / 3600).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) });
+        else if (forecasted) info += "\n\n" + Tr("recent_usage");
         return new(status.Key, name, status.Kind, level, coarse, remaining, power, Tr("today"), current?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "",
-            [Tr("battery_level"), Tr("charging"), Tr("estimate")], Tr("info_title"), Tr("info_body") + (forecasted ? "\n\n" + Tr("recent_usage") : ""), Tr("no_history"),
+            [Tr("battery_level"), Tr("charging"), Tr("estimate")], Tr("info_title"), info, Tr("no_history"),
             light, bins, progress, ForecastEnd: forecastEnd, ForecastEndLevel: forecastLevel)
-            { TimeTicks = AxisTicks(snapshot, timezone ?? TimeZoneInfo.Local) };
+            { TimeTicks = AxisTicks(snapshot, zone), LastFull = lastFull };
     }
     private static DayAxisTick[] AxisTicks(DaySnapshot snapshot, TimeZoneInfo timezone)
     {
@@ -94,13 +111,13 @@ public static class DayModelBuilder
         }).ToArray();
     }
 
-    public static string FormatLeft(double seconds, string language)
+    public static string FormatLeft(double seconds, string language, bool allowDays = true)
     {
         var text = Text.Value;
         if (seconds <= 0) return text.Translate("duration.none", language);
         double hours = seconds / 3600;
         if (hours < 1) return text.Translate("day.remaining_less_hour", language);
-        bool days = hours >= 48; int count = (int)Math.Min(int.MaxValue, Math.Round(days ? hours / 24 : hours));
+        bool days = allowDays && hours >= 48; int count = (int)Math.Min(int.MaxValue, Math.Round(days ? hours / 24 : hours));
         return text.Translate(days ? "day.remaining_days" : "day.remaining_hours", language, count,
             new Dictionary<string, object?> { [days ? "days" : "hours"] = count });
     }

@@ -420,6 +420,40 @@ public sealed class NativeSkiaDayTests
     }
 
     [Theory]
+    [InlineData(1f)]
+    [InlineData(1.25f)]
+    [InlineData(2f)]
+    public void LastFullChargeUsesEmptySideOfHeadingWithoutMovingChart(float scale)
+    {
+        string fonts = Path.Combine(RepositoryRoot(), "ui", "HaloBattery.Settings", "Assets", "OriginalDayFonts");
+        using var renderer = new NativeDayRenderer(fonts);
+        var data = Model();
+        renderer.Prepare(data, scale);
+        var geometry = renderer.Geometry;
+        using var bitmap = new SKBitmap((int)(360 * scale), (int)Math.Ceiling(renderer.Height * scale));
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Scale(scale);
+        int HeadingPixels(string stamp)
+        {
+            canvas.Clear(SKColors.Transparent);
+            renderer.Draw(canvas, data with { LastFull = stamp }, scale, new(96, 180, 240), 0);
+            int count = 0;
+            for (int y = (int)(geometry.HeadingTop * scale); y < (int)(geometry.PlotTop * scale); y++)
+                for (int x = (int)(240 * scale); x < (int)(340 * scale); x++)
+                    if (bitmap.GetPixel(x, y).Alpha != 0) count++;
+            return count;
+        }
+        try
+        {
+            Assert.Equal(0, HeadingPixels(""));
+            Assert.True(HeadingPixels("Last full charge 2026-12-28 12:00") > 0);
+            Assert.Equal(geometry, renderer.Geometry);
+            Assert.Equal(0, HeadingPixels(""));
+        }
+        finally { NativeSurfaceText.ClearCache(); }
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void SoftwareFrameContainsGridMarkerAndContainedTooltip(bool light)

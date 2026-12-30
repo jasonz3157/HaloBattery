@@ -105,6 +105,13 @@ internal sealed class NativeDayRenderer : IDisposable
         TightText(canvas,number,numberX,summaryTop+g.SummaryHeight,36,true,Foreground,numberWidth+1,bottom:true);
         if(NativeDayLayout.HasPercent(data))TightText(canvas,"%",numberX+R(numberWidth+2),summaryTop+g.SummaryHeight,18,true,Foreground,percentWidth,bottom:true);
         Text(canvas,data.Today,g.Left,g.HeadingTop,13,true,Foreground,g.ContentWidth);
+        if (data.LastFull.Length > 0)
+        {
+            float available = g.ContentWidth - DesiredWidth(data.Today,13,true) - R(10);
+            float width = Math.Min(available, DesiredWidth(data.LastFull,11,false));
+            Text(canvas,data.LastFull,g.Left+g.ContentWidth-width,g.HeadingTop+R((R(18)-LineHeight(11))/2),
+                11,false,Secondary,width);
+        }
 
         canvas.Save();canvas.Translate(g.Left,g.PlotTop);
         foreach (int value in new[] { 100, 50, 0 })

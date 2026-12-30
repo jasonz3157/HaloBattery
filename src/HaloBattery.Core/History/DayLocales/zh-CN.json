@@ -4,6 +4,8 @@
   "day.recent_usage": "图表根据近期耗电速度和设备活跃时间预测。",
   "day.estimate": "预测",
   "day.full": "已充满",
+  "day.last_full": "上次充满 {time}",
+  "day.daily_usage": "按日均使用 {hours} 小时估算剩余天数。",
   "day.info_body": "实际电池续航时间可能因使用方式而异。",
   "day.info_title": "预计电池续航时间",
   "day.no_history": "暂无电量历史",
