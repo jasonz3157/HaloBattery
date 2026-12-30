@@ -39,6 +39,7 @@ public sealed partial class DayHistory
             // sleep can account for a quiet day. A missing reading cannot.
             if (row.Level < 0 || (row.Flags & (Known | Coarse | Charging)) != Known) return;
             bool active = row.Flags == Active;
+            if (!active && (row.Flags & Asleep) == 0) return;
             while (start < end)
             {
                 var local = TimeZoneInfo.ConvertTime(Instant(start), zone);
@@ -80,10 +81,10 @@ public sealed partial class DayHistory
 
         public void ObservePower(int level, int flags, bool full, double now, Segment? previous)
         {
-            if (level <= 0 || flags is not (Active or OnPower)) return;
+            if (level < 0 || flags is not (Active or OnPower)) return;
             // Some receivers stop reporting charging at 100%. Require an
             // adjacent charging observation in that case, never a bare 100%.
-            bool reachedFull = full || level == 100 && (flags == OnPower ||
+            bool reachedFull = (full && level > 0) || level == 100 && (flags == OnPower ||
                 previous is { Flags: OnPower, Level: >= 0 and < 100 });
             if (reachedFull)
             {

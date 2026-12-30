@@ -30,7 +30,7 @@ public sealed partial class DayHistory(string? path = null, Func<bool>? canWrite
     private double saved;
     public bool Dirty { get; private set; }
     public int DeviceCount { get { lock (gate) return devices.Count; } }
-    private static bool Timestamp(double value) => double.IsFinite(value) && value is >= 0 and <= 253402214400;
+    internal static bool Timestamp(double value) => double.IsFinite(value) && value is >= 0 and <= 253402214400;
     private void Prune(double now)
     {
         foreach (string key in devices.Keys.ToArray())
@@ -51,7 +51,7 @@ public sealed partial class DayHistory(string? path = null, Func<bool>? canWrite
             Record(status.Key, null, false, false, now, chargingKnown: false);
             return;
         }
-        Record(status.Key, status.Level, status.Charging || status.Full, status.Online, now,
+        Record(status.Key, status.Level, status.Charging, status.Online, now,
             status.ChargingKnown, asleep || status.Asleep, status.Approx.Length > 0, status.Full);
     }
     public void Record(string key, int? level, bool charging, bool online, double now, bool chargingKnown = true, bool asleep = false, bool coarse = false, bool full = false)
@@ -163,6 +163,15 @@ public sealed partial class DayHistory(string? path = null, Func<bool>? canWrite
     }
 
     internal static DateTimeOffset Instant(double seconds) => DateTimeOffset.UnixEpoch.AddSeconds(seconds);
+    private (Segment[] Rows, double? Daily, double? LastFull) Capture(string key, double now)
+    {
+        lock (gate)
+        {
+            if (!devices.TryGetValue(key, out var log)) return ([], null, null);
+            return (log.Rows.ToArray(), log.AverageDailySeconds(now, Zone), log.LastFull <= now ? log.LastFull : null);
+        }
+    }
+
     public DaySnapshot Snapshot(string key, double now, TimeZoneInfo? timezone = null)
     {
         if (!Timestamp(now)) throw new ArgumentOutOfRangeException(nameof(now));
@@ -173,7 +182,7 @@ public sealed partial class DayHistory(string? path = null, Func<bool>? canWrite
         double end = new DateTimeOffset(midnight.AddDays(1), tz.GetUtcOffset(midnight.AddDays(1))).ToUnixTimeSeconds();
         DayBin[] bins = Enumerable.Range(0, 48).Select(_ => new DayBin()).ToArray();
         double[] weighted = new double[48], duration = new double[48], charged = new double[48];
-        Segment[] rows; lock (gate) rows = devices.TryGetValue(key, out var log) ? log.Rows.ToArray() : [];
+        var (rows, daily, lastFull) = Capture(key, now);
         foreach (var row in rows)
         {
             if (row.Level < 0 || (row.Flags & Online) == 0 || (row.Flags & Asleep) != 0) continue;
@@ -199,7 +208,7 @@ public sealed partial class DayHistory(string? path = null, Func<bool>? canWrite
         }
         for (int i = 0; i < 48; i++) if (duration[i] > 0) bins[i] = bins[i] with
             { Level = weighted[i] / duration[i], Coverage = duration[i], ChargingFraction = bins[i].ChargingKnown ? charged[i] / duration[i] : null };
-        return new(start, end, now, bins);
+        return new(start, end, now, bins) { AverageDailySeconds = daily, LastFull = lastFull };
     }
     /// <summary>A fixed24elapsed-hour window anchored on now:8hours of
     /// history and16hours ahead. The current-time marker stays at one-third.</summary>
@@ -209,15 +218,7 @@ public sealed partial class DayHistory(string? path = null, Func<bool>? canWrite
         double start = now - 8 * 3600, end = start + 86400;
         DayBin[] bins = Enumerable.Range(0, 48).Select(_ => new DayBin()).ToArray();
         double[] weighted = new double[48], duration = new double[48], charged = new double[48];
-        Segment[] rows;
-        double? daily, lastFull;
-        lock (gate)
-        {
-            var log = devices.GetValueOrDefault(key);
-            rows = log?.Rows.ToArray() ?? [];
-            daily = log?.AverageDailySeconds(now, Zone);
-            lastFull = log?.LastFull <= now ? log.LastFull : null;
-        }
+        var (rows, daily, lastFull) = Capture(key, now);
         foreach (var row in rows)
         {
             if (row.Level < 0 || (row.Flags & Online) == 0 || (row.Flags & Asleep) != 0) continue;

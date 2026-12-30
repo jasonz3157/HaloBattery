@@ -49,9 +49,9 @@ public static class DayModelBuilder
             : (status.Charging || full) && !stale ? "" : Tr("not_enough_data");
         var zone = timezone ?? TimeZoneInfo.Local;
         string lastFull = "";
-        if (snapshot.LastFull is >= 0 and <= 253402214400 && snapshot.LastFull <= snapshot.Now)
+        if (snapshot.LastFull is double stamp && DayHistory.Timestamp(stamp) && stamp <= snapshot.Now)
         {
-            var local = TimeZoneInfo.ConvertTime(DayHistory.Instant(snapshot.LastFull.Value), zone);
+            var local = TimeZoneInfo.ConvertTime(DayHistory.Instant(stamp), zone);
             lastFull = localizer.Translate("day.last_full", language, parameters: new Dictionary<string, object?>
                 { ["time"] = local.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) });
         }

@@ -40,7 +40,10 @@ public sealed class RecentForecastTests
         var model = DayModelBuilder.Build(Mouse, "Mouse", loaded.TimelineSnapshot("m", Now), seconds, "zh-CN", false);
         Assert.Equal(65 - 16 * 65 / 42.046875, model.ForecastEndLevel!.Value, 8);
         Assert.Contains("活跃时间", model.InfoBody);
-        Assert.All(model.Bins.Where(b => b.Forecast), b => Assert.InRange(b.Level!.Value, 55, 65));
+        var forecast = model.Bins.Where(b => b.Forecast).ToArray();
+        Assert.Equal(31, forecast.Length);
+        for (int i = 0; i < forecast.Length; i++)
+            Assert.Equal(65 * (1 - (.75 + i * .5) / 42.046875), forecast[i].Level!.Value, 8);
     }
 
     [Fact]

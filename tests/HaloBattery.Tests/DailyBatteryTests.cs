@@ -60,6 +60,7 @@ public sealed class DailyBatteryTests
     {
         var history = new DayHistory(zone: TimeZoneInfo.Utc);
         Use(history, 30, 9);
+        Use(history, 11, 6, Mouse with { Online = false });
         Use(history, 10, 4);
         Use(history, 9, 8, Mouse with { Key = "other" });
         Use(history, 8, 2, Mouse with { Charging = true });

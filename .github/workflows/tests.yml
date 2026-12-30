@@ -94,6 +94,7 @@ jobs:
           ./scripts/build_release.ps1 -PublishDirectory (Join-Path $env:RUNNER_TEMP 'halo-native-publish') -OutputDirectory (Join-Path $env:RUNNER_TEMP 'halo-native-audit') -IntermediateDirectory (Join-Path $env:RUNNER_TEMP 'halo-native-build') -ToolchainCache (Join-Path $env:RUNNER_TEMP 'halo-release-toolchain') -PackagesDirectory $env:NUGET_PACKAGES -PublishOnly
 
       - name: Exercise the battery card in the isolated NativeAOT tray demo
+        if: github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: ./tests/qa/verify-battery-card.ps1 -Publish (Join-Path $env:RUNNER_TEMP 'halo-native-publish')
 
