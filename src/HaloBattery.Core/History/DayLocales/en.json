@@ -4,6 +4,8 @@
   "day.recent_usage": "The chart uses recent battery drain and time awake.",
   "day.estimate": "Estimate",
   "day.full": "Fully charged",
+  "day.last_full": "Last full charge {time}",
+  "day.daily_usage": "The estimate assumes {hours} hours of use per day.",
   "day.info_body": "Actual battery time may vary depending on your usage patterns.",
   "day.info_title": "Estimated battery time",
   "day.no_history": "No battery history yet",

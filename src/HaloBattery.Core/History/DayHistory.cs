@@ -11,18 +11,21 @@ public sealed record DaySnapshot(double Start, double End, double Now, DayBin[] 
 {
     public bool RollingTimeline { get; init; }
     public double ActiveFraction { get; init; } = 1;
+    public double? AverageDailySeconds { get; init; }
+    public double? LastFull { get; init; }
 }
 
-/// <summary>Wall-clock coverage for the chart and recent discharge observations.</summary>
-public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
+/// <summary>Bounded observations for the chart, daily use and recent discharge.</summary>
+public sealed partial class DayHistory(string? path = null, Func<bool>? canWrite = null, TimeZoneInfo? zone = null)
 {
-    public const double MaxGap = 600, Retention = 172800, SaveEvery = 300;
+    public const int RetentionDays = 180;
+    public const double MaxGap = 600, Retention = RetentionDays * 86400, SaveEvery = 300;
     public const int MaxDevices = 128, MaxSegments = 512, MaxFileBytes = 4194304;
     private const int Online = 1, Charging = 2, Known = 4, Coarse = 8, Asleep = 16;
     private sealed record Segment(double Start, double End, int Level, int Flags);
     private readonly object gate = new();
-    private readonly Dictionary<string, List<Segment>> devices = new(StringComparer.Ordinal);
-    private readonly HashSet<string> live = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, DeviceLog> devices = new(StringComparer.Ordinal);
+    private TimeZoneInfo Zone => zone ?? TimeZoneInfo.Local;
     private readonly Func<bool> writeAllowed = canWrite ?? (() => true);
     private double saved;
     public bool Dirty { get; private set; }
@@ -32,12 +35,13 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
     {
         foreach (string key in devices.Keys.ToArray())
         {
-            var rows = devices[key]; rows.RemoveAll(s => s.End < now - Retention);
-            if (rows.Count == 0) { devices.Remove(key); live.Remove(key); }
+            var log = devices[key];
+            if (log.Rows[^1].End < now - Retention) devices.Remove(key);
+            else if (log.Rows[0].End < now - Retention) log.Rows.RemoveAll(s => s.End < now - Retention);
         }
         while (devices.Count > MaxDevices)
         {
-            string key = devices.MinBy(p => p.Value[^1].End).Key; devices.Remove(key); live.Remove(key);
+            string key = devices.MinBy(p => p.Value.Rows[^1].End).Key; devices.Remove(key);
         }
     }
     public void Observe(DeviceStatus status, double now, bool asleep = false)
@@ -48,24 +52,33 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
             return;
         }
         Record(status.Key, status.Level, status.Charging || status.Full, status.Online, now,
-            status.ChargingKnown, asleep || status.Asleep, status.IsCoarseReading);
+            status.ChargingKnown, asleep || status.Asleep, status.Approx.Length > 0, status.Full);
     }
-    public void Record(string key, int? level, bool charging, bool online, double now, bool chargingKnown = true, bool asleep = false, bool coarse = false)
+    public void Record(string key, int? level, bool charging, bool online, double now, bool chargingKnown = true, bool asleep = false, bool coarse = false, bool full = false)
     {
         if (string.IsNullOrEmpty(key) || key.Length > 512 || !Timestamp(now)) return;
+        charging |= full;
         int flags = (online ? Online : 0) | (charging ? Charging : 0) | (chargingKnown ? Known : 0) | (coarse ? Coarse : 0) | (asleep ? Asleep : 0);
         int value = level is >= 0 and <= 100 ? level.Value : -1;
         lock (gate)
         {
             Prune(now);
-            if (!devices.TryGetValue(key, out var rows)) devices[key] = rows = [];
+            if (!devices.TryGetValue(key, out var log)) devices[key] = log = new();
+            var rows = log.Rows;
             if (rows.Count > 0 && now < rows[^1].End) return;
-            bool continuous = rows.Count > 0 && live.Contains(key) && now - rows[^1].End <= MaxGap;
+            bool continuous = log.Live && now - rows[^1].End <= MaxGap;
             bool same = rows.Count > 0 && rows[^1].Level == value && rows[^1].Flags == flags;
-            if (continuous) rows[^1] = rows[^1] with { End = now };
+            if (continuous)
+            {
+                var previous = rows[^1];
+                log.Accumulate(previous, previous.End, now, Zone);
+                rows[^1] = previous with { End = now };
+            }
+            log.ObservePower(value, flags, full, now, continuous ? rows[^1] : null);
             if (!continuous || !same) rows.Add(new(now, now, value, flags));
             if (rows.Count > MaxSegments) rows.RemoveRange(0, rows.Count - MaxSegments);
-            live.Add(key); Dirty = true; Prune(now);
+            log.Live = true; Dirty = true;
+            if (devices.Count > MaxDevices) Prune(now);
         }
     }
     public bool MigrateDeviceKeys(IReadOnlyDictionary<string, string> aliases)
@@ -75,8 +88,10 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
         {
             foreach (var (oldKey, newKey) in aliases)
             {
-                if (oldKey == newKey || string.IsNullOrEmpty(newKey) || newKey.Length > 512 || !devices.Remove(oldKey, out var rows)) continue;
-                devices.TryAdd(newKey, rows); live.Remove(oldKey); live.Remove(newKey); changed = true;
+                if (oldKey == newKey || string.IsNullOrEmpty(newKey) || newKey.Length > 512 || !devices.Remove(oldKey, out var log)) continue;
+                devices.TryAdd(newKey, log);
+                devices[newKey].Live = false;
+                changed = true;
             }
             Dirty |= changed; return changed;
         }
@@ -135,14 +150,15 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
     {
         lock (gate)
         {
-            if (!Timestamp(now) || !devices.TryGetValue(key, out var rows)) return cycleRate;
-            var usage = RecentUsage(rows, now);
+            if (!Timestamp(now) || !devices.TryGetValue(key, out var log)) return cycleRate;
+            var usage = RecentUsage(log.Rows, now);
             if (usage.WeightedSeconds < BatteryHistory.MinSpan) return cycleRate;
-            // Give the established discharge rate two hours of weight. Bound
-            // the correction for quantized levels and sudden reporting steps.
-            const double prior = 2 * 3600;
-            double blended = (cycleRate * prior + usage.WeightedDrop) / (prior + usage.WeightedSeconds);
-            return Math.Clamp(blended, cycleRate * .25, cycleRate * 3);
+            // One percentage step can span days on a mouse. Limit both the
+            // weight and the rate so even a large step moves the trend by at most 10%.
+            const double prior = 48 * 3600;
+            double weight = Math.Min(.10, usage.WeightedSeconds / (prior + usage.WeightedSeconds));
+            double recent = Math.Min(2 * cycleRate, usage.WeightedDrop / usage.WeightedSeconds);
+            return cycleRate + weight * (recent - cycleRate);
         }
     }
 
@@ -150,14 +166,14 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
     public DaySnapshot Snapshot(string key, double now, TimeZoneInfo? timezone = null)
     {
         if (!Timestamp(now)) throw new ArgumentOutOfRangeException(nameof(now));
-        var tz = timezone ?? TimeZoneInfo.Local;
+        var tz = timezone ?? Zone;
         var current = TimeZoneInfo.ConvertTime(Instant(now), tz);
         var midnight = DateTime.SpecifyKind(current.Date, DateTimeKind.Unspecified);
         double start = new DateTimeOffset(midnight, tz.GetUtcOffset(midnight)).ToUnixTimeSeconds();
         double end = new DateTimeOffset(midnight.AddDays(1), tz.GetUtcOffset(midnight.AddDays(1))).ToUnixTimeSeconds();
         DayBin[] bins = Enumerable.Range(0, 48).Select(_ => new DayBin()).ToArray();
         double[] weighted = new double[48], duration = new double[48], charged = new double[48];
-        Segment[] rows; lock (gate) rows = devices.TryGetValue(key, out var list) ? list.ToArray() : [];
+        Segment[] rows; lock (gate) rows = devices.TryGetValue(key, out var log) ? log.Rows.ToArray() : [];
         foreach (var row in rows)
         {
             if (row.Level < 0 || (row.Flags & Online) == 0 || (row.Flags & Asleep) != 0) continue;
@@ -193,7 +209,15 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
         double start = now - 8 * 3600, end = start + 86400;
         DayBin[] bins = Enumerable.Range(0, 48).Select(_ => new DayBin()).ToArray();
         double[] weighted = new double[48], duration = new double[48], charged = new double[48];
-        Segment[] rows; lock (gate) rows = devices.TryGetValue(key, out var list) ? list.ToArray() : [];
+        Segment[] rows;
+        double? daily, lastFull;
+        lock (gate)
+        {
+            var log = devices.GetValueOrDefault(key);
+            rows = log?.Rows.ToArray() ?? [];
+            daily = log?.AverageDailySeconds(now, Zone);
+            lastFull = log?.LastFull <= now ? log.LastFull : null;
+        }
         foreach (var row in rows)
         {
             if (row.Level < 0 || (row.Flags & Online) == 0 || (row.Flags & Asleep) != 0) continue;
@@ -222,7 +246,8 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
         }
         for (int i = 0; i < 48; i++) if (duration[i] > 0) bins[i] = bins[i] with
             { Level = weighted[i] / duration[i], Coverage = duration[i], ChargingFraction = bins[i].ChargingKnown ? charged[i] / duration[i] : null };
-        return new(start, end, now, bins) { RollingTimeline = true, ActiveFraction = RecentUsage(rows, now).ActiveFraction };
+        return new(start, end, now, bins) { RollingTimeline = true, ActiveFraction = RecentUsage(rows, now).ActiveFraction,
+            AverageDailySeconds = daily, LastFull = lastFull };
     }
     public void Load(double now)
     {
@@ -242,34 +267,39 @@ public sealed class DayHistory(string? path = null, Func<bool>? canWrite = null)
         try { root = TolerantJson.Parse(json) as JsonObject; }
         catch (System.Text.Json.JsonException) { return; }
         if (root?["version"] is not JsonValue version || !version.TryGetValue<int>(out int v) || v != 1 || root["devices"] is not JsonObject entries) return;
-        var accepted = new Dictionary<string, List<Segment>>(StringComparer.Ordinal);
+        var accepted = new Dictionary<string, DeviceLog>(StringComparer.Ordinal);
+        var usage = root["usage"] as JsonObject;
         static bool Number(JsonNode? n, out double value) { value = 0; return n is JsonValue j && j.TryGetValue<double>(out value) && double.IsFinite(value); }
         foreach (var (key, values) in entries.Take(MaxDevices))
         {
             if (key.Length is 0 or > 512 || values is not JsonArray a || a.Count % 4 != 0) continue;
-            var rows = new List<Segment>(); double previous = -1; bool valid = true;
+            var log = new DeviceLog(); double previous = -1; bool valid = true;
             for (int i = Math.Max(0, a.Count - MaxSegments * 4); i < a.Count; i += 4)
             {
                 if (!Number(a[i], out double start) || !Timestamp(start) || !Number(a[i+1], out double end) || !Timestamp(end) || start < previous || end < start || end > now ||
                     !Number(a[i+2], out double level) || level is < -1 or > 100 || level != Math.Truncate(level) ||
                     !Number(a[i+3], out double flags) || flags is < 0 or > 31 || flags != Math.Truncate(flags)) { valid = false; break; }
-                previous = end; if (end >= now - Retention) rows.Add(new(start, end, (int)level, (int)flags));
+                previous = end; if (end >= now - Retention) log.Rows.Add(new(start, end, (int)level, (int)flags));
             }
-            if (valid && rows.Count > 0) accepted[key] = rows;
+            if (!valid || log.Rows.Count == 0) continue;
+            log.Restore(usage?[key] as JsonObject, now, Zone);
+            accepted[key] = log;
         }
-        lock (gate) { devices.Clear(); foreach (var pair in accepted) devices.Add(pair.Key, pair.Value); live.Clear(); Dirty = false; }
+        lock (gate) { devices.Clear(); foreach (var pair in accepted) devices.Add(pair.Key, pair.Value); Dirty = false; }
     }
     public string SnapshotJson()
     {
         lock (gate)
         {
             var entries = new JsonObject();
-            foreach (var (key, rows) in devices)
+            var usage = new JsonObject();
+            foreach (var (key, log) in devices)
             {
-                var a = new JsonArray(); foreach (var row in rows) { a.Add((JsonNode?)JsonValue.Create(row.Start)); a.Add((JsonNode?)JsonValue.Create(row.End)); a.Add((JsonNode?)JsonValue.Create(row.Level)); a.Add((JsonNode?)JsonValue.Create(row.Flags)); }
+                var a = new JsonArray(); foreach (var row in log.Rows) { a.Add((JsonNode?)JsonValue.Create(row.Start)); a.Add((JsonNode?)JsonValue.Create(row.End)); a.Add((JsonNode?)JsonValue.Create(row.Level)); a.Add((JsonNode?)JsonValue.Create(row.Flags)); }
                 entries[key] = a;
+                usage[key] = log.Snapshot();
             }
-            return new JsonObject { ["version"] = 1, ["devices"] = entries }.ToJsonString();
+            return new JsonObject { ["version"] = 1, ["devices"] = entries, ["usage"] = usage }.ToJsonString();
         }
     }
     public void Save(bool force, double now)

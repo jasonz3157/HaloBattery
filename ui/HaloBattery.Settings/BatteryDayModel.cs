@@ -12,6 +12,7 @@ public sealed class BatteryDayModel
     [JsonPropertyName("remaining")] public string Remaining { get; set; } = "";
     [JsonPropertyName("status")] public string Status { get; set; } = "";
     [JsonPropertyName("today")] public string Today { get; set; } = "";
+    [JsonPropertyName("last_full")] public string LastFull { get; set; } = "";
     [JsonPropertyName("time")] public string Time { get; set; } = "";
     [JsonPropertyName("legend")] public string[] Legend { get; set; } = [];
     [JsonPropertyName("info_title")] public string InfoTitle { get; set; } = "";

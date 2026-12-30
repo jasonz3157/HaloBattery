@@ -4,6 +4,8 @@
   "day.recent_usage": "Wykres uwzględnia ostatnie zużycie energii i czas aktywności.",
   "day.estimate": "Prognoza",
   "day.full": "W pełni naładowane",
+  "day.last_full": "Ostatnie pełne ładowanie {time}",
+  "day.daily_usage": "Szacunek zakłada średnio {hours} godz. użytkowania dziennie.",
   "day.info_body": "Rzeczywisty czas pracy na baterii może się różnić w zależności od sposobu użytkowania.",
   "day.info_title": "Szacowany czas pracy",
   "day.no_history": "Brak historii baterii",
