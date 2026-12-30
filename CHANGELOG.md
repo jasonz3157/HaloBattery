@@ -6,9 +6,28 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 See [pending changes](changelog.d/) for entries awaiting the next release review.
 
-<a name="210---unreleased"></a>
+<a name="211---unreleased"></a>
 
-## [2.1.0] - 2026-12-21
+## [2.1.1] - 2026-12-30
+
+**Battery estimates now follow your daily routine.** If your mouse has 240 hours
+of active use left and you use it for four hours a day, the card shows about 60 days.
+
+### Added
+
+- The battery card shows the local time of the last observed full charge.
+- Hover over the info button to see the daily average behind a day estimate.
+
+### Changed
+
+- Battery history keeps up to 180 days of daily readings for each device.
+- Remaining days use the average daily use over the past 28 days. Estimates
+  stay in hours until there are three days of reliable observations or when
+  less than two typical days remain.
+- Readings from the last 24 hours can adjust the discharge rate by at most
+  10% in either direction. A single drop has less effect on the estimate.
+
+## [2.1.0] - 2026-12-21 <a name="210---unreleased"></a>
 
 **Halo Battery 2.1.0 brings battery levels to the taskbar.** New profiles start with the widget next to the system tray. If you already use tray icons, the update keeps them. Try the widget in **What's New** or switch at any time in **Settings > Appearance**.
 
@@ -2700,6 +2719,7 @@ First public release.
   in or unplugged.
 - Settings and the autostart entry are migrated from the app's earlier name, Battery Tray.
 
+[2.1.1]: ../../compare/v2.1.0...v2.1.1
 [2.1.0]: ../../compare/v2.0.2...v2.1.0
 [2.0.0]: ../../compare/v1.18.0...v2.0.0
 [1.18.0]: ../../compare/v1.17.0...v1.18.0
