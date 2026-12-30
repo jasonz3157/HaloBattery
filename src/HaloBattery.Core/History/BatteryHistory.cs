@@ -9,6 +9,14 @@ using HaloBattery.Core.Config;
 
 namespace HaloBattery.Core.History;
 
+// Keep the underlying active time available. Only quote calendar days once
+// we know the device's routine and at least two days of use remain.
+public readonly record struct BatteryEstimate(double ActiveSeconds, double? AverageDailySeconds)
+{
+    public bool InDays => AverageDailySeconds is > 0 and <= 86400 && ActiveSeconds >= 2 * AverageDailySeconds;
+    public double Seconds => InDays ? ActiveSeconds / AverageDailySeconds!.Value * 86400 : ActiveSeconds;
+}
+
 /// <summary>Active-use discharge trend, optionally refined by recent observations.</summary>
 public sealed class BatteryHistory(string? path = null, IClock? clock = null, Func<bool>? canWrite = null, DayHistory? recent = null)
 {
@@ -426,6 +434,11 @@ public sealed class BatteryHistory(string? path = null, IClock? clock = null, Fu
             return r is null || level is null ? null : level.Value / r.Value;
         }
     }
+
+    public BatteryEstimate? Estimate(string key, int? level) =>
+        SecondsLeft(key, level) is double active
+            ? new BatteryEstimate(active, recent?.AverageDailySeconds(key, time.UnixSeconds))
+            : null;
 
     public IReadOnlyList<string> Report()
     {

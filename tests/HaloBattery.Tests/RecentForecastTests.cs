@@ -36,11 +36,26 @@ public sealed class RecentForecastTests
         loaded.LoadJson(day.SnapshotJson(), Now);
         var seconds = cycle.SecondsLeft("m", 65)!.Value;
         Assert.Equal(seconds, Cycle(loaded).SecondsLeft("m", 65));
-        Assert.Equal(39 * (2 + 3.75) / 2, seconds / Hour, 8);
+        Assert.Equal(39 * (48 + 3.75) / 48, seconds / Hour, 8);
         var model = DayModelBuilder.Build(Mouse, "Mouse", loaded.TimelineSnapshot("m", Now), seconds, "zh-CN", false);
-        Assert.InRange(model.ForecastEndLevel!.Value, 55, 56);
+        Assert.Equal(65 - 16 * 65 / 42.046875, model.ForecastEndLevel!.Value, 8);
         Assert.Contains("活跃时间", model.InfoBody);
-        Assert.All(model.Bins.Where(b => b.Forecast), b => Assert.InRange(b.Level!.Value, 55, 65));
+        var forecast = model.Bins.Where(b => b.Forecast).ToArray();
+        Assert.Equal(31, forecast.Length);
+        for (int i = 0; i < forecast.Length; i++)
+            Assert.Equal(65 * (1 - (.75 + i * .5) / 42.046875), forecast[i].Level!.Value, 8);
+    }
+
+    [Fact]
+    public void APlateauOrAQuantizedDropCannotMoveTheCycleRateByMoreThanTenPercent()
+    {
+        var day = new DayHistory();
+        var cycle = Cycle(day);
+        double baseline = cycle.Rate("m")!.Value;
+        Observe(day, Mouse with { Level = 95 }, 8, 0);
+        Assert.Equal(.90 * baseline, cycle.Rate("m")!.Value, 10);
+        day.Observe(Mouse, Now);
+        Assert.Equal(1.10 * baseline, cycle.Rate("m")!.Value, 10);
     }
 
     [Fact]

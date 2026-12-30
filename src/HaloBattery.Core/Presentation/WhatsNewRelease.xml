@@ -1,100 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
-<WhatsNewRelease version="2.1.0" changelogSectionSha256="bd4994cd12b5afeafdd6e59f3b97fd9ba31646425dc75795b2ecea01a1531c81">
+<WhatsNewRelease version="2.1.1" changelogSectionSha256="b1111a9c100b22d661adf3a61d93a33c4db802b696ecd9cc107d7196c77dce43">
   <Sections>
-    <Section id="changed" headingKey="whatsnew.changed">
-      <Item id="taskbar_widget" />
-      <Item id="device_order" />
-      <Item id="appearance" />
+    <Section id="added" headingKey="whatsnew.added">
+      <Item id="last_full" />
+      <Item id="daily_average" />
     </Section>
-    <Section id="fixed" headingKey="whatsnew.fixed">
-      <Item id="card_clicks" />
-      <Item id="popup_focus" />
+    <Section id="changed" headingKey="whatsnew.changed">
+      <Item id="battery_history" />
+      <Item id="days_remaining" />
+      <Item id="recent_drain" />
     </Section>
   </Sections>
   <Locales>
-    <Locale code="en" version="2.1.0">
-      <Item id="taskbar_widget">New profiles show a battery widget next to the system tray. Upgrading keeps your current layout.</Item>
-      <Item id="device_order">One ring shows the lowest charge. Hover to see the rest, or show all devices and drag them into order.</Item>
-      <Item id="appearance">In Appearance, switch between the tray and widget and customize the icons for both.</Item>
-      <Item id="card_clicks">Click the same icon to close its card or another icon to switch cards. Double-click to open Settings.</Item>
-      <Item id="popup_focus">Device cards and menus stay in front of other windows and slide behind the taskbar when closed.</Item>
+    <Locale code="en" version="2.1.1">
+      <Item id="last_full">The battery card shows when your device was last seen fully charged.</Item>
+      <Item id="daily_average">Hover over the info button to see the daily average used to estimate the days left.</Item>
+      <Item id="battery_history">Each device keeps up to 180 days of battery history.</Item>
+      <Item id="days_remaining">After three days of reliable readings, remaining days reflect average daily use over the last 28 days.</Item>
+      <Item id="recent_drain">The last 24 hours can adjust the estimated discharge rate by at most 10%.</Item>
     </Locale>
-    <Locale code="de" version="2.1.0">
-      <Item id="taskbar_widget">Bei neuen Profilen erscheint neben dem Infobereich ein Akku-Widget. Beim Update bleibt die bisherige Ansicht erhalten.</Item>
-      <Item id="device_order">Ein Ring zeigt den niedrigsten Ladestand. Zeigen Sie mit der Maus darauf, um die anderen Geräte zu sehen, oder blenden Sie alle ein und ordnen Sie sie durch Ziehen an.</Item>
-      <Item id="appearance">Unter „Darstellung“ wechseln Sie zwischen Infobereich und Widget und passen die Symbole für beide Ansichten an.</Item>
-      <Item id="card_clicks">Ein erneuter Klick schließt die Karte. Ein Klick auf ein anderes Symbol wechselt die Karte. Ein Doppelklick öffnet die Einstellungen.</Item>
-      <Item id="popup_focus">Gerätekarten und Menüs bleiben im Vordergrund und gleiten beim Schließen hinter die Taskleiste.</Item>
+    <Locale code="de" version="2.1.1">
+      <Item id="last_full">Die Akkuanzeige zeigt, wann zuletzt eine volle Ladung erkannt wurde.</Item>
+      <Item id="daily_average">Zeigen Sie auf die Info-Schaltfläche, um die durchschnittliche tägliche Nutzung für die Schätzung zu sehen.</Item>
+      <Item id="battery_history">Für jedes Gerät wird der Akkustand bis zu 180 Tage lang gespeichert.</Item>
+      <Item id="days_remaining">Nach drei Tagen mit verlässlichen Messwerten basiert die Restlaufzeit in Tagen auf der täglichen Nutzung der letzten 28 Tage.</Item>
+      <Item id="recent_drain">Die Messwerte der letzten 24 Stunden ändern die geschätzte Entladerate um höchstens 10 %.</Item>
     </Locale>
-    <Locale code="es" version="2.1.0">
-      <Item id="taskbar_widget">Los perfiles nuevos muestran un widget de batería junto al área de notificación. Al actualizar, se conserva la vista actual.</Item>
-      <Item id="device_order">Un anillo indica la carga más baja. Pasa el puntero por encima para ver los demás dispositivos o muéstralos todos y arrástralos para ordenarlos.</Item>
-      <Item id="appearance">En Apariencia puedes alternar entre la bandeja del sistema y el widget y personalizar los iconos de ambos.</Item>
-      <Item id="card_clicks">Haz clic de nuevo en el icono para cerrar la tarjeta o en otro para cambiar de tarjeta. Haz doble clic para abrir la configuración.</Item>
-      <Item id="popup_focus">Las tarjetas y los menús se mantienen delante de otras ventanas y se deslizan detrás de la barra de tareas al cerrarse.</Item>
+    <Locale code="es" version="2.1.1">
+      <Item id="last_full">La tarjeta de batería muestra cuándo se detectó la última carga completa.</Item>
+      <Item id="daily_average">Pasa el cursor sobre el botón de información para ver el uso diario medio empleado en la estimación.</Item>
+      <Item id="battery_history">Se conservan hasta 180 días de historial de batería por dispositivo.</Item>
+      <Item id="days_remaining">Tras tres días de lecturas fiables, los días restantes se calculan según el uso diario medio de los últimos 28 días.</Item>
+      <Item id="recent_drain">Las lecturas de las últimas 24 horas ajustan la tasa de descarga estimada hasta un 10 %.</Item>
     </Locale>
-    <Locale code="fr" version="2.1.0">
-      <Item id="taskbar_widget">Les nouveaux profils affichent un widget de batterie près de la zone de notification. La mise à jour conserve votre mode d’affichage.</Item>
-      <Item id="device_order">Un anneau indique la charge la plus faible. Survolez-le pour voir les autres appareils ou affichez-les tous et faites-les glisser pour les réorganiser.</Item>
-      <Item id="appearance">Dans Apparence, passez de la zone de notification au widget et personnalisez les icônes des deux modes.</Item>
-      <Item id="card_clicks">Cliquez sur la même icône pour fermer la fiche ou sur une autre pour changer de fiche. Un double-clic ouvre les paramètres.</Item>
-      <Item id="popup_focus">Les fiches et les menus restent au premier plan et glissent derrière la barre des tâches à la fermeture.</Item>
+    <Locale code="fr" version="2.1.1">
+      <Item id="last_full">La fiche de la batterie indique quand la dernière charge complète a été détectée.</Item>
+      <Item id="daily_average">Survolez le bouton d’information pour voir la durée moyenne d’utilisation par jour prise en compte.</Item>
+      <Item id="battery_history">L’historique de la batterie est conservé jusqu’à 180 jours par appareil.</Item>
+      <Item id="days_remaining">Après trois jours de mesures fiables, l’autonomie en jours tient compte de l’utilisation quotidienne moyenne des 28 derniers jours.</Item>
+      <Item id="recent_drain">Les mesures des dernières 24 heures modifient le taux de décharge estimé de 10 % au maximum.</Item>
     </Locale>
-    <Locale code="ja" version="2.1.0">
-      <Item id="taskbar_widget">新しいプロファイルでは、通知領域の横にバッテリーウィジェットが表示されます。更新時は現在の表示モードが維持されます。</Item>
-      <Item id="device_order">リングが 1 個のときは、残量が最も少ないデバイスを表示します。カーソルを合わせると他のデバイスも表示されます。すべて表示するとドラッグで並べ替えられます。</Item>
-      <Item id="appearance">「外観」でトレイとウィジェットを切り替え、両方のアイコンをカスタマイズできます。</Item>
-      <Item id="card_clicks">同じアイコンをもう一度クリックするとカードが閉じ、別のアイコンをクリックするとカードが切り替わります。ダブルクリックで設定が開きます。</Item>
-      <Item id="popup_focus">カードとメニューは他のウィンドウの手前に表示され、閉じるときはタスクバーの後ろに隠れます。</Item>
+    <Locale code="ja" version="2.1.1">
+      <Item id="last_full">バッテリーカードに、最後に満充電を確認した日時が表示されます。</Item>
+      <Item id="daily_average">情報ボタンにカーソルを合わせると、残り日数の計算に使った 1 日の平均使用時間を確認できます。</Item>
+      <Item id="battery_history">デバイスごとに最大 180 日分のバッテリー履歴を保存します。</Item>
+      <Item id="days_remaining">信頼できる記録が 3 日分たまると、過去 28 日間の平均使用時間から残り日数を予測します。</Item>
+      <Item id="recent_drain">直近 24 時間の測定値による放電速度の補正は最大 10% です。</Item>
     </Locale>
-    <Locale code="kk" version="2.1.0">
-      <Item id="taskbar_widget">Жаңа профильдерде жүйелік науаның жанында батарея виджеті көрсетіледі. Жаңартқан кезде ағымдағы көрініс сақталады.</Item>
-      <Item id="device_order">Бір сақина ең төменгі зарядты көрсетеді. Басқа құрылғыларды көру үшін меңзерді сақинаға апарыңыз немесе барлығын көрсетіп, белгішелерді сүйреп реттеңіз.</Item>
-      <Item id="appearance">«Сыртқы көрініс» бөлімінде науа мен виджет арасында ауысып, екі режимнің де белгішелерін баптай аласыз.</Item>
-      <Item id="card_clicks">Сол белгішені қайта бассаңыз, карточка жабылады. Басқа белгішені бассаңыз, карточка ауысады. Екі рет басқанда параметрлер ашылады.</Item>
-      <Item id="popup_focus">Карточкалар мен мәзірлер басқа терезелердің алдында көрсетіліп, жабылғанда тапсырмалар тақтасының артына жылжиды.</Item>
+    <Locale code="kk" version="2.1.1">
+      <Item id="last_full">Батарея картасында құрылғының толық зарядталғаны соңғы рет қашан тіркелгені көрсетіледі.</Item>
+      <Item id="daily_average">Қалған күн санын есептеуге негіз болған орташа күндік пайдалану уақытын көру үшін меңзерді ақпарат түймесіне апарыңыз.</Item>
+      <Item id="battery_history">Әр құрылғының батарея тарихы 180 күнге дейін сақталады.</Item>
+      <Item id="days_remaining">Үш күндік сенімді дерек жиналған соң, қалған күн саны соңғы 28 күндегі орташа күндік пайдалану уақыты бойынша есептеледі.</Item>
+      <Item id="recent_drain">Соңғы 24 сағаттағы деректер болжалды заряд таусылу жылдамдығын 10%-дан артық өзгертпейді.</Item>
     </Locale>
-    <Locale code="pl" version="2.1.0">
-      <Item id="taskbar_widget">Nowe profile wyświetlają widżet baterii obok zasobnika systemowego. Aktualizacja zachowuje bieżący tryb wyświetlania.</Item>
-      <Item id="device_order">Jeden okrąg pokazuje najniższy poziom naładowania. Najedź na niego, aby zobaczyć pozostałe urządzenia, lub wyświetl wszystkie i przeciągaj ikony, aby zmienić ich kolejność.</Item>
-      <Item id="appearance">W sekcji Wygląd możesz przełączać się między zasobnikiem a widżetem i dostosować ikony w obu trybach.</Item>
-      <Item id="card_clicks">Kliknij ponownie tę samą ikonę, aby zamknąć kartę, lub inną, aby zmienić kartę. Dwukrotne kliknięcie otwiera ustawienia.</Item>
-      <Item id="popup_focus">Karty i menu pozostają przed innymi oknami, a przy zamykaniu chowają się za paskiem zadań.</Item>
+    <Locale code="pl" version="2.1.1">
+      <Item id="last_full">Karta baterii pokazuje, kiedy ostatnio wykryto pełne naładowanie.</Item>
+      <Item id="daily_average">Najedź na przycisk informacji, aby zobaczyć średni czas użytkowania dziennie przyjęty do obliczeń.</Item>
+      <Item id="battery_history">Historia baterii każdego urządzenia obejmuje do 180 dni.</Item>
+      <Item id="days_remaining">Po trzech dniach wiarygodnych pomiarów liczba pozostałych dni zależy od średniego dziennego czasu użytkowania z ostatnich 28 dni.</Item>
+      <Item id="recent_drain">Odczyty z ostatnich 24 godzin zmieniają szacowane tempo rozładowania o najwyżej 10%.</Item>
     </Locale>
-    <Locale code="pt" version="2.1.0">
-      <Item id="taskbar_widget">Os novos perfis mostram um widget de bateria ao lado da bandeja do sistema. A atualização mantém o modo de exibição atual.</Item>
-      <Item id="device_order">Um anel mostra a carga mais baixa. Passe o mouse sobre ele para ver os outros dispositivos ou exiba todos e arraste os ícones para reordená-los.</Item>
-      <Item id="appearance">Em Aparência, alterne entre a bandeja do sistema e o widget e personalize os ícones dos dois modos.</Item>
-      <Item id="card_clicks">Clique novamente no ícone para fechar o cartão ou em outro para trocar de cartão. Clique duas vezes para abrir as configurações.</Item>
-      <Item id="popup_focus">Os cartões e menus ficam à frente das outras janelas e deslizam para trás da barra de tarefas ao fechar.</Item>
+    <Locale code="pt" version="2.1.1">
+      <Item id="last_full">O cartão da bateria mostra quando a última carga completa foi detectada.</Item>
+      <Item id="daily_average">Passe o ponteiro sobre o botão de informações para ver a média de uso diário usada no cálculo.</Item>
+      <Item id="battery_history">O histórico da bateria de cada dispositivo é mantido por até 180 dias.</Item>
+      <Item id="days_remaining">Após três dias de leituras confiáveis, a estimativa de dias restantes usa o tempo médio de uso diário dos últimos 28 dias.</Item>
+      <Item id="recent_drain">As leituras das últimas 24 horas ajustam a taxa de descarga estimada em até 10%.</Item>
     </Locale>
-    <Locale code="ru" version="2.1.0">
-      <Item id="taskbar_widget">В новых профилях рядом с треем появляется виджет заряда. При обновлении сохраняется выбранный режим.</Item>
-      <Item id="device_order">Одно кольцо показывает самый низкий заряд. Наведите курсор, чтобы увидеть остальные устройства, или выберите «Все устройства» и перетащите значки в нужном порядке.</Item>
-      <Item id="appearance">В разделе «Внешний вид» можно переключаться между треем и виджетом и настроить значки для обоих режимов.</Item>
-      <Item id="card_clicks">Повторный щелчок закрывает карточку. Щелчок по другому значку меняет карточку. Настройки открываются по двойному щелчку.</Item>
-      <Item id="popup_focus">Карточки и меню остаются поверх других окон, а при закрытии уходят за панель задач.</Item>
+    <Locale code="ru" version="2.1.1">
+      <Item id="last_full">На карточке батареи видно, когда в последний раз был зафиксирован полный заряд.</Item>
+      <Item id="daily_average">Наведите указатель на кнопку информации, чтобы увидеть среднее время использования в день, принятое в расчёте.</Item>
+      <Item id="battery_history">История заряда каждого устройства хранится до 180 дней.</Item>
+      <Item id="days_remaining">После трёх дней надёжных измерений прогноз в днях учитывает среднее время использования за последние 28 дней.</Item>
+      <Item id="recent_drain">Показания за последние 24 часа меняют расчётную скорость разряда не более чем на 10%.</Item>
     </Locale>
-    <Locale code="uk" version="2.1.0">
-      <Item id="taskbar_widget">У нових профілях поруч із треєм з’являється віджет заряду. Після оновлення зберігається вибраний режим.</Item>
-      <Item id="device_order">Одне кільце показує найнижчий заряд. Наведіть на нього вказівник, щоб побачити решту пристроїв, або покажіть усі й перетягніть значки в потрібному порядку.</Item>
-      <Item id="appearance">У розділі «Вигляд» можна перемикатися між треєм і віджетом та налаштувати значки для обох режимів.</Item>
-      <Item id="card_clicks">Повторне клацання закриває картку. Клацання іншого значка змінює картку. Подвійне клацання відкриває налаштування.</Item>
-      <Item id="popup_focus">Картки й меню залишаються поверх інших вікон, а під час закриття ховаються за панеллю завдань.</Item>
+    <Locale code="uk" version="2.1.1">
+      <Item id="last_full">Картка батареї показує, коли востаннє зафіксовано повний заряд.</Item>
+      <Item id="daily_average">Наведіть вказівник на кнопку інформації, щоб побачити середній час використання за день, врахований у прогнозі.</Item>
+      <Item id="battery_history">Історія заряду кожного пристрою зберігається до 180 днів.</Item>
+      <Item id="days_remaining">Після трьох днів надійних вимірювань прогноз у днях враховує середній час щоденного використання за останні 28 днів.</Item>
+      <Item id="recent_drain">Показники за останні 24 години змінюють розрахункову швидкість розряджання щонайбільше на 10%.</Item>
     </Locale>
-    <Locale code="zh-CN" version="2.1.0">
-      <Item id="taskbar_widget">新配置默认在系统托盘旁显示电量小组件。升级时会保留当前的显示模式。</Item>
-      <Item id="device_order">单个圆环显示电量最低的设备。悬停可查看其他设备，也可以显示所有设备并拖动图标排序。</Item>
-      <Item id="appearance">在“外观”中可切换系统托盘和小组件，并自定义两种模式的图标。</Item>
-      <Item id="card_clicks">再次单击同一图标可关闭卡片，单击其他图标可切换卡片。双击可打开设置。</Item>
-      <Item id="popup_focus">设备卡片和菜单显示在其他窗口前方，关闭时滑入任务栏后方。</Item>
+    <Locale code="zh-CN" version="2.1.1">
+      <Item id="last_full">电量弹窗会显示上次确认充满电的时间。</Item>
+      <Item id="daily_average">将鼠标悬停在信息按钮上，即可查看估算剩余天数所用的日均使用时长。</Item>
+      <Item id="battery_history">每台设备最多保留 180 天的电量记录。</Item>
+      <Item id="days_remaining">积累 3 天有效记录后，按最近 28 天的日均使用时长预测剩余天数。</Item>
+      <Item id="recent_drain">最近 24 小时的读数对耗电速度的修正幅度最多为 10%。</Item>
     </Locale>
-    <Locale code="zh-TW" version="2.1.0">
-      <Item id="taskbar_widget">新設定檔預設會在系統匣旁顯示電量小工具。更新時會保留目前的顯示模式。</Item>
-      <Item id="device_order">單一圓環會顯示電量最低的裝置。將游標移到圓環上即可查看其他裝置，也可以顯示所有裝置並拖曳圖示來排序。</Item>
-      <Item id="appearance">在「外觀」中可切換系統匣和小工具，並自訂兩種模式的圖示。</Item>
-      <Item id="card_clicks">再按一下同一個圖示可關閉卡片，按一下其他圖示可切換卡片。按兩下可開啟設定。</Item>
-      <Item id="popup_focus">裝置卡片和選單會顯示在其他視窗前方，關閉時滑入工作列後方。</Item>
+    <Locale code="zh-TW" version="2.1.1">
+      <Item id="last_full">電量彈出視窗會顯示上次確認充滿電的時間。</Item>
+      <Item id="daily_average">將滑鼠移到資訊按鈕上，即可查看估算剩餘天數所用的每日平均使用時間。</Item>
+      <Item id="battery_history">每台裝置最多保留 180 天的電量記錄。</Item>
+      <Item id="days_remaining">累積 3 天有效記錄後，會依最近 28 天的每日平均使用時間預測剩餘天數。</Item>
+      <Item id="recent_drain">最近 24 小時的讀數對耗電速度的修正幅度最多為 10%。</Item>
     </Locale>
   </Locales>
 </WhatsNewRelease>

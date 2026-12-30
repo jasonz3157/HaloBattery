@@ -200,7 +200,7 @@ public sealed class Localizer
         return text.Contains('.') || text.Contains('e') ? text : text + ".0";
     }
 
-    public string FormatLeft(double seconds, string? language = "en")
+    public string FormatLeft(double seconds, string? language = "en", bool allowDays = true)
     {
         if (!double.IsFinite(seconds))
         {
@@ -218,7 +218,8 @@ public sealed class Localizer
             return Translate("duration.less_hour", language);
         }
 
-        return Translate(hours < 48 ? "duration.hours" : "duration.days", language, new BigInteger(Math.Round(hours < 48 ? hours : hours / 24, MidpointRounding.ToEven)));
+        bool days = allowDays && hours >= 48;
+        return Translate(days ? "duration.days" : "duration.hours", language, new BigInteger(Math.Round(days ? hours / 24 : hours, MidpointRounding.ToEven)));
     }
 
     public static string Tooltip(string text)

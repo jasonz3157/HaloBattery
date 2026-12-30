@@ -134,6 +134,19 @@ internal sealed class DemoProvider(int? widgetCount = null, bool parity = false,
 
     internal void SeedDayHistory(DayHistory history, double now)
     {
+        // The tray demo has a full charge and several complete days of use
+        // so the card can exercise its calendar estimate without a real profile.
+        if (widgetCount is null)
+        {
+            history.Record("demo:mouse", 100, true, true, now - 10 * 86400);
+            var today = DateTimeOffset.FromUnixTimeSeconds((long)now).LocalDateTime.Date;
+            for (int day = 7; day >= 2; day--)
+            {
+                double start = new DateTimeOffset(today.AddDays(-day).AddHours(10)).ToUnixTimeSeconds();
+                for (int i = 0; i <= 24; i++)
+                    history.Record("demo:mouse", 81 + day, false, true, start + i * 600);
+            }
+        }
         foreach (var device in Devices)
         {
             if (device.Level is not int level) continue;
@@ -249,7 +262,9 @@ public sealed partial class TrayApplication : IDisposable
         if(FindTrayDevice(key) is not { } device || !HaloBattery.Core.Presentation.TrayMenuModel.TryNormalizeName(name,out string normalized))return;
         SetDeviceSetting("names",key,normalized==device.Name?null:JsonValue.Create(normalized));
     }
-    public string EstimatedTime(DeviceStatus status) => history.SecondsLeft(status.Key,status.Level) is double seconds ? localizer.FormatLeft(seconds,Language) : "";
+    public string EstimatedTime(DeviceStatus status) => EstimatedTime(status, Language);
+    private string EstimatedTime(DeviceStatus status, string language) =>
+        history.Estimate(status.Key, status.Level) is { } left ? localizer.FormatLeft(left.Seconds, language, left.InDays) : "";
 
     public string TooltipFor(DeviceStatus? status)
     {
@@ -544,7 +559,8 @@ public sealed partial class TrayApplication : IDisposable
             notifications.Observe(status);
             if (snapshot.FreshKeys.Contains(status.Key) && !status.PollingStale && !status.PollingPaused)
             {
-                history.Record(status.Key, status.Level, status.Charging, status.Online, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d, status.IsCoarseReading);
+                history.Record(status.Key, status.Level, status.Charging || status.Full, status.Online && !status.Asleep,
+                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000d, status.IsCoarseReading);
                 if (!options.TaskbarWidget) freshStatuses.Add(status);
             }
             else if (status.PollingStale || status.PollingPaused || !status.Online) notifications.BreakChargeContinuity(status.Key);

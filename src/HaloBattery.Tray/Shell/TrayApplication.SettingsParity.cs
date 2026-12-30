@@ -48,7 +48,7 @@ public sealed partial class TrayApplication
     private string SettingsEstimate(DeviceStatus status, string language)
     {
         if (!Flag("time_left", true) || status.Approx.Length > 0 || !status.ChargingKnown) return "";
-        return history.SecondsLeft(status.Key, status.Level) is double seconds ? localizer.FormatLeft(seconds, language) : "";
+        return EstimatedTime(status, language);
     }
     private bool StatusEnabled(DeviceStatus status, PollSnapshot snapshot)
     {
@@ -147,7 +147,7 @@ public sealed partial class TrayApplication
         try
         {
             var payload = StatusFileWriter.Build(ApplicationVersion.Current, running ? statuses.Values : Array.Empty<DeviceStatus>(), config,
-                DisplayName, preferences.Kind, LowFor, status => history.SecondsLeft(status.Key, status.Level),
+                DisplayName, preferences.Kind, LowFor, status => history.Estimate(status.Key, status.Level)?.Seconds,
                 status => localizer.Describe(status, DisplayName(status), SettingsEstimate(status, "en"), "en"), DateTimeOffset.UtcNow, running);
             statusFile.Write(payload);
         }

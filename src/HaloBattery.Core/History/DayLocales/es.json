@@ -4,6 +4,8 @@
   "day.recent_usage": "El gráfico considera el consumo y el tiempo de uso recientes.",
   "day.estimate": "Estimación",
   "day.full": "Carga completa",
+  "day.last_full": "Última carga completa {time}",
+  "day.daily_usage": "La estimación se basa en {hours} horas de uso al día.",
   "day.info_body": "La autonomía real puede variar según el uso.",
   "day.info_title": "Autonomía estimada",
   "day.no_history": "Sin historial de batería",

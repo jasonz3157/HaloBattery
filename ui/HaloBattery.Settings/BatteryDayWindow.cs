@@ -56,6 +56,8 @@ public sealed partial class BatteryDayWindow : Window
     private readonly Canvas plot = new() { Width = 320, Height = PlotBottom + 18 };
     private readonly StackPanel legend = new() { Orientation = Orientation.Horizontal, Spacing = 16, Margin = new(0, 6, 0, 0) };
     private readonly TextBlock name = new(), remaining = new(), status = new(), number = new(), percent = new(), today = new();
+    private readonly TextBlock lastFull = new() { FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
+        HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
     private readonly ContentControl deviceIcon = new() { Width = 18, Height = 18, IsTabStop = false, VerticalAlignment = VerticalAlignment.Center };
     private string? displayedDeviceGlyph;
     private Color displayedDeviceInk;
@@ -112,7 +114,7 @@ public sealed partial class BatteryDayWindow : Window
     public BatteryDayWindow(BatteryDayModel initial, Func<int, bool, byte[]>? iconRenderer = null)
     {
         model = initial;
-        foreach (var text in new[] { name, remaining, status, number, percent, today, infoTitle, infoBody })
+        foreach (var text in new[] { name, remaining, status, number, percent, today, lastFull, infoTitle, infoBody })
             Typography.SetStandardLigatures(text, false);
         Title = initial.Name;
         hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
@@ -166,7 +168,11 @@ public sealed partial class BatteryDayWindow : Window
         percent.FontSize = 18; percent.FontFamily = medium; percent.Text = "%"; percent.TextLineBounds = TextLineBounds.Tight; percent.VerticalAlignment = VerticalAlignment.Bottom;
         value.Children.Add(number); value.Children.Add(percent); Grid.SetColumn(value, 1); summary.Children.Add(value);
         today.FontSize = 13; today.FontFamily = medium;
+        heading.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        heading.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) });
+        heading.ColumnSpacing = 10;
         heading.Children.Add(today);
+        Grid.SetColumn(lastFull, 1); heading.Children.Add(lastFull);
         foreach (var child in new UIElement[] { header, summary, heading, plot, legend }) layout.Children.Add(child);
         cardLayers.Children.Add(layout);
         cardLayers.Children.Add(info);
@@ -485,8 +491,10 @@ public sealed partial class BatteryDayWindow : Window
         number.Text = model.Level is >= 0 and <= 100 ? ((model.Approx || model.Approximate) ? "~" : "") + model.Level.Value : "?";
         percent.Visibility = model.Level is >= 0 and <= 100 ? Visibility.Visible : Visibility.Collapsed;
         today.Text = model.Today;
+        lastFull.Text = model.LastFull;
         infoTitle.Text = model.InfoTitle; infoBody.Text = model.InfoBody;
-        AutomationProperties.SetName(surface, model.Name + ", " + number.Text + (percent.Visibility == Visibility.Visible ? "%" : "") + ", " + model.Status + ", " + model.Remaining);
+        AutomationProperties.SetName(surface, model.Name + ", " + number.Text + (percent.Visibility == Visibility.Visible ? "%" : "") + ", " + model.Status + ", " + model.Remaining
+            + (model.LastFull.Length == 0 ? "" : ", " + model.LastFull));
         AutomationProperties.SetName(infoButton, model.InfoTitle);
         AutomationProperties.SetHelpText(infoButton, model.InfoBody);
         ApplyColors();
@@ -661,6 +669,7 @@ public sealed partial class BatteryDayWindow : Window
         charging = Brush(light ? 0x58C76Du : 0x70CF83u);
         foreach (var text in new[] { name, remaining, number, percent, today, infoTitle, infoBody }) { text.Foreground = foreground; text.FontFamily = text == remaining || text == infoBody ? regular : medium; }
         status.Foreground = secondary; status.FontFamily = regular;
+        lastFull.Foreground = secondary; lastFull.FontFamily = regular;
         infoButton.Foreground = secondary;
         infoIcon.Content = new FontIcon
         {

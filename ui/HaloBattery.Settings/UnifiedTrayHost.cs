@@ -84,7 +84,7 @@ internal sealed partial class UnifiedTrayHost : ITrayPresentation,IDisposable
  private BatteryDayModel? DayModel(string key) {
   if(runtime.DayCard(key,AppLight) is not { } d)return null;
   return new() { Key=d.Key,Name=d.Name,Kind=d.Kind,Level=d.Level,Approx=d.Approximate,Approximate=d.Approximate,
-   Remaining=d.Remaining,Status=d.Status,Today=d.Today,Time=d.Time,Legend=d.Legend,InfoTitle=d.InfoTitle,InfoBody=d.InfoBody,NoHistory=d.NoHistory,
+   Remaining=d.Remaining,Status=d.Status,Today=d.Today,LastFull=d.LastFull,Time=d.Time,Legend=d.Legend,InfoTitle=d.InfoTitle,InfoBody=d.InfoBody,NoHistory=d.NoHistory,
    Light=d.Light,Progress=d.Progress,ForecastEnd=d.ForecastEnd,ForecastEndLevel=d.ForecastEndLevel,
    TimeTicks=d.TimeTicks.Select(t=>new BatteryDayAxisTick{Position=t.Position,Label=t.Label}).ToArray(),
    Bins=d.Bins.Select(b=>new BatteryDayBin{Level=b.Level,Coverage=b.Coverage,Charging=b.Charging,ChargingKnown=b.ChargingKnown,ChargingFraction=b.ChargingFraction,Approximate=b.Approximate,Observed=b.Observed,Forecast=b.Forecast}).ToArray() };
